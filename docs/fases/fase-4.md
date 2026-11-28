@@ -120,7 +120,8 @@ na sessão). Mudam:
   persiste** como o Drive. As duas passagens são feitas na mesma sessão e os resultados
   baixados após cada uma. Se a sessão cair antes do teste, o desenvolvimento é refeito e o
   teste é recusado caso o limiar mude. Se cair depois de um teste concluído, ele **não é
-  repetido** sem decisão do autor, com registro. Essa última regra não é imposta pelo código.
+  repetido** sem decisão do autor, com registro. Essa última regra não é imposta pelo código: o notebook só recusa o teste quando o Kaggle
+  informa execução em lote (`KAGGLE_KERNEL_RUN_TYPE`, variável a confirmar).
 
 ### Entregas e critério de pronto
 | Entrega | Onde fica | Como verificar |

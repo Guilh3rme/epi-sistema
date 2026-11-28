@@ -393,7 +393,7 @@ def restaurar_kaggle(entrada: str | Path, pasta_dados: str | Path, manifesto: st
     # No pacote, cppe6 repete as imagens de cppe por ligação física, que a extração pode perder.
     for imagem in (copia / "cppe" / "images").rglob("*"):
         alvo = copia / "cppe6" / imagem.relative_to(copia / "cppe")
-        if imagem.is_file() and not alvo.exists():
+        if imagem.is_file() and (not alvo.exists() or alvo.stat().st_size != imagem.stat().st_size):
             alvo.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(imagem, alvo)
     conferir_preparado(copia, {f"{x['base']}/{x['nome']}": x for x in _ler_csv(manifesto)})

@@ -252,7 +252,8 @@ def test_preparar_congelar_e_conferir(tmp_path):
     (entrada / "bases_preparadas.tar").unlink()
     extraido = entrada / "x" / "preparado"
     shutil.copytree(preparado, extraido)
-    shutil.rmtree(extraido / "cppe6" / "images")
+    shutil.rmtree(extraido / "cppe6" / "images" / "val")
+    (extraido / "cppe6" / "images" / "train" / "source-1.jpg").write_bytes(b"")  # ligação vazia
     r = dados.restaurar_kaggle(entrada.parent, tmp_path / "k2", csv_m)
     assert dados.conferir_preparado(r, m) == 5
     (extraido / "sh17" / "images" / "a.jpeg").unlink()
