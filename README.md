@@ -57,7 +57,7 @@ em `configs/treino.yaml`. Os registros dos treinos (sem pesos) estão em `experi
 
 ## Avaliação (em desenvolvimento)
 
-`notebooks/04_avaliacao.ipynb`, no Google Colab com GPU T4, reproduz o desenvolvimento,
+`notebooks/04_avaliacao.ipynb`, no Google Colab ou no Kaggle com GPU T4, reproduz o desenvolvimento,
 fixa os limiares de confiança e, depois de publicados, roda cada teste **uma única vez**.
 Parâmetros em `configs/avaliacao.yaml`; detalhes em [fase-4](docs/fases/fase-4.md).
 

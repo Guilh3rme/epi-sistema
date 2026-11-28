@@ -166,3 +166,4 @@ Mínimo viável: F1 a F7.
 | 27/11/2026 | F4 | Limiar de confiança de cada experimento fixado no desenvolvimento e publicado antes do teste | Não escolher limiar no teste |
 | 27/11/2026 | F4 | Por tamanho: faixas por área relativa (lado maior em 640), só R e AP (metodologia v1.4) | Falso positivo não tem faixa; aprovada pelo autor |
 | 27/11/2026 | F4 | Fotógrafos em comum no SH17 registrados como limitação antes do teste (metodologia v1.5) | 92% das imagens de teste; aprovada pelo autor |
+| 28/11/2026 | F4 | Avaliação no Kaggle (Tesla T4), com dataset privado, no lugar do Colab | Colab sem GPU; escolha do autor |

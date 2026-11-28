@@ -12,10 +12,16 @@ from pathlib import Path
 import torch
 
 RAIZ = Path(__file__).resolve().parents[2]
+KAGGLE_ENTRADA = Path("/kaggle/input")  # datasets anexados ao notebook, só leitura
+
+
+def em_kaggle() -> bool:
+    return KAGGLE_ENTRADA.is_dir()
 
 
 def em_colab() -> bool:
-    return "COLAB_RELEASE_TAG" in os.environ
+    # A imagem do Kaggle é construída sobre a do Colab e pode trazer a mesma variável.
+    return "COLAB_RELEASE_TAG" in os.environ and not em_kaggle()
 
 
 def configurar_ultralytics(raiz: Path = RAIZ) -> None:
@@ -57,6 +63,7 @@ def registrar(destino: str | Path, semente: int) -> dict:
     info = {
         "data_utc": agora.isoformat(timespec="seconds"),
         "colab": em_colab(),
+        "kaggle": em_kaggle(),
         "sistema": platform.platform(),
         "python": platform.python_version(),
         "torch": torch.__version__,

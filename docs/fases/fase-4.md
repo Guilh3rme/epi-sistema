@@ -107,6 +107,21 @@ tolerância passou a valer só para o mAP. Nenhum teste foi lido. Aprovado pelo 
 
 **Onde rodar (decisão):** Colab com Tesla T4, restaurando o pacote do Drive.
 
+**Ajuste do local (28/11/2026):** o Colab não ofereceu GPU, e o autor escolheu o **Kaggle**
+(*GPU T4 x2*, usando só a primeira). Não mudam o tipo de GPU da F3, o código de avaliação, as
+listas, a regra dos limiares nem a execução única, e continuam as conferências de peso,
+divisões e reprodução do desenvolvimento (que cobre diferenças de PyTorch e CUDA, registradas
+na sessão). Mudam:
+
+- o pacote das bases e os pesos (em base64) vão para um dataset **privado** do autor;
+- todas as imagens restauradas são conferidas com `configs/divisoes/manifesto.csv`; as de
+  `cppe6`, cópias das de `cppe`, são recriadas se a extração do Kaggle as perder;
+- `desenvolvimento.json`, marcadores e predições ficam em `/kaggle/working`, que **não
+  persiste** como o Drive. As duas passagens são feitas na mesma sessão e os resultados
+  baixados após cada uma. Se a sessão cair antes do teste, o desenvolvimento é refeito e o
+  teste é recusado caso o limiar mude. Se cair depois de um teste concluído, ele **não é
+  repetido** sem decisão do autor, com registro. Essa última regra não é imposta pelo código.
+
 ### Entregas e critério de pronto
 | Entrega | Onde fica | Como verificar |
 |---|---|---|

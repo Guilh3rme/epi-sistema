@@ -1,6 +1,7 @@
 import hashlib
 import io
 import random
+import shutil
 
 import cv2
 import numpy as np
@@ -239,6 +240,25 @@ def test_preparar_congelar_e_conferir(tmp_path):
     dados.empacotar(preparado, pacote)
     dados.restaurar(pacote, tmp_path / "restaurado")
     assert dados.conferir_preparado(tmp_path / "restaurado" / "preparado", m) == 5
+
+    # Kaggle: pacote como arquivo, ou já extraído e sem as imagens de cppe6.
+    csv_m = tmp_path / "manifesto.csv"
+    dados._gravar_csv(csv_m, list(m.values()), list(next(iter(m.values()))))
+    entrada = tmp_path / "input" / "meu-dataset"
+    entrada.mkdir(parents=True)
+    shutil.copyfile(pacote, entrada / "bases_preparadas.tar")
+    r = dados.restaurar_kaggle(entrada.parent, tmp_path / "k1", csv_m)
+    assert dados.conferir_preparado(r, m) == 5 and not (tmp_path / "k1" / "parcial").exists()
+    (entrada / "bases_preparadas.tar").unlink()
+    extraido = entrada / "x" / "preparado"
+    shutil.copytree(preparado, extraido)
+    shutil.rmtree(extraido / "cppe6" / "images")
+    r = dados.restaurar_kaggle(entrada.parent, tmp_path / "k2", csv_m)
+    assert dados.conferir_preparado(r, m) == 5
+    (extraido / "sh17" / "images" / "a.jpeg").unlink()
+    with pytest.raises(FileNotFoundError):
+        dados.restaurar_kaggle(entrada.parent, tmp_path / "k3", csv_m)
+    assert not (tmp_path / "k3" / "preparado").exists()
 
     pares = [p | {"duplicata": False, "origem": "x"} for p in dados.achar_pares(m, 64)[0]]
     listas, efeitos = dados.dividir(m, pares, 0.5, 0, FAMILIAS)

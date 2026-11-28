@@ -366,6 +366,42 @@ def restaurar(pacote: str | Path, pasta_dados: str | Path) -> None:
         arquivo.extractall(pasta_dados, filter="data")  # recusa caminhos fora do destino
 
 
+def achar_unico(pasta: str | Path, nome: str) -> Path:
+    achados = sorted(Path(pasta).rglob(nome))
+    if len(achados) != 1:
+        raise FileNotFoundError(f"esperado um `{nome}` em {pasta}, achados {len(achados)}; "
+                                "confira o dataset anexado")
+    return achados[0]
+
+
+def restaurar_kaggle(entrada: str | Path, pasta_dados: str | Path, manifesto: str | Path) -> Path:
+    """Cópia gravável e conferida do pacote anexado ao Kaggle, extraído ou não no envio.
+
+    `manifesto` é o `configs/divisoes/manifesto.csv` versionado. A pasta só recebe o nome
+    final depois de conferida.
+    """
+    pasta_dados = Path(pasta_dados)
+    preparado, parcial = pasta_dados / "preparado", pasta_dados / "parcial"
+    if preparado.exists():
+        return preparado
+    shutil.rmtree(parcial, ignore_errors=True)
+    copia = parcial / "preparado"
+    if any(Path(entrada).rglob("bases_preparadas.tar")):
+        restaurar(achar_unico(entrada, "bases_preparadas.tar"), parcial)
+    else:
+        shutil.copytree(achar_unico(entrada, "sh17.json").parent, copia)
+    # No pacote, cppe6 repete as imagens de cppe por ligação física, que a extração pode perder.
+    for imagem in (copia / "cppe" / "images").rglob("*"):
+        alvo = copia / "cppe6" / imagem.relative_to(copia / "cppe")
+        if imagem.is_file() and not alvo.exists():
+            alvo.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(imagem, alvo)
+    conferir_preparado(copia, {f"{x['base']}/{x['nome']}": x for x in _ler_csv(manifesto)})
+    copia.rename(preparado)
+    shutil.rmtree(parcial)
+    return preparado
+
+
 # --- duplicatas --------------------------------------------------------------------------
 
 

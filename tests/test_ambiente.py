@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from epi import ambiente
 from epi.ambiente import configurar_ultralytics, registrar
 
 
@@ -39,3 +40,11 @@ def test_caminho_com_outra_caixa_e_o_mesmo(tmp_path, monkeypatch):
     monkeypatch.setenv("YOLO_CONFIG_DIR", str(tmp_path / "runs" / ".ultralytics").swapcase())
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: None)
     configurar_ultralytics(tmp_path)
+
+
+def test_kaggle_nao_e_confundido_com_colab(tmp_path, monkeypatch):
+    monkeypatch.setenv("COLAB_RELEASE_TAG", "x")
+    monkeypatch.setattr(ambiente, "KAGGLE_ENTRADA", tmp_path / "ausente")
+    assert ambiente.em_colab() and not ambiente.em_kaggle()
+    monkeypatch.setattr(ambiente, "KAGGLE_ENTRADA", tmp_path)
+    assert ambiente.em_kaggle() and not ambiente.em_colab()
