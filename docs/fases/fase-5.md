@@ -194,8 +194,9 @@ registra tempo até a decisão, latência até o CLP e FPS.
 
 ### O que foi feito
 Fase **em andamento**. Módulos `associacao`, `decisao`, `deteccao`, `clp` e `fluxo`, testes,
-configuração, roteiro de demonstração e notebook `05`, até o nível 2 (pose real e detector
-roteirizado).
+configuração, roteiro de demonstração e notebook `05`: nível 2 (pose real e detector
+roteirizado) e, em 28/11/2026, nível 3 (modelos E1 e E2 sobre o vídeo montado). Faltam o
+vídeo de fumaça e a conferência na tela pelo autor.
 
 ### O que mudou em relação ao detalhamento (e por quê)
 - **Segurança, após revisão:** só libera em um quadro aprovado pelo portão e com uma única
@@ -204,6 +205,12 @@ roteirizado).
   (0,5, provisório) contam como um só objeto, para uma detecção repetida não formar um par.
 - Servidor criado com `ModbusTcpServer`, `SimDevice` e `SimData` (pymodbus 3.16.2).
 - YAML lido com o leitor do Ultralytics, que não aceita âncoras; PyYAML não está instalado.
+- O nível 3 (passo 6) foi adiantado em relação ao vídeo de fumaça (passo 5), que depende do
+  autor. O `detector` padrão da configuração não mudou: o notebook o substitui por E1 e por E2
+  só na chamada, e nenhum dos dois foi escolhido como modelo do sistema.
+- Os nomes das classes do projeto entraram no mapa `classes`; as `no_*` do E2 seguem fora.
+- Correção: `configurar_ultralytics()` comparava o caminho como texto e falhava no Windows
+  com a letra do disco minúscula, como o VS Code abre pastas.
 - Óculos também exigem os ombros, usados como escala. Associação ativa provisória: B.
 - Falha fora de uma passagem gera `INDETERMINADO` com passagem 0.
 
@@ -217,15 +224,31 @@ As duas foram aprovadas pelo autor em 26/11/2026 e copiadas para o plano e a met
 (v1.3).
 
 ### Resultados
-Nível 2, RTX 4060 Ti, provisórios, antes das duas correções de segurança: 35,3 quadros/s no
-laço e 27,8 com pessoa (vídeo a 30, logo o tempo até a decisão ainda não vale); A 17,1 ms e
-B 35,5 ms por quadro; latência local até o CLP com mediana de 0,43 ms. Depois das correções,
-75 testes passam e o notebook executa.
+**Provisórios**, uma execução do notebook `05` em 28/11/2026, commit `3ca6080` sem
+modificações, RTX 4060 Ti, Python 3.13, PyTorch 2.14.1+cu130, Ultralytics 8.4.219. Vídeo
+montado do `bus.jpg`, 300 quadros a 30 quadros/s, com A e B na mesma passada. 117 testes
+passam.
+
+| Medida | Nível 2 (roteiro) | E1 | E2 |
+|---|---|---|---|
+| quadros/s no laço | 38,9 | 39,1 | 39,4 |
+| quadros/s com pessoa | 30,3 | 30,8 | 31,1 |
+| custo de A, ms por quadro com pessoa | 15,7 | 15,4 | 15,4 |
+| custo de B, ms por quadro com pessoa | 32,5 | 32,1 | 31,8 |
+| latência até o CLP, mediana / máxima, ms | 0,43 / 0,55 | 0,40 / 0,55 | 0,39 / 0,46 |
+| tempo até a decisão, s | 0,52 a 1,85 | 0,51 a 1,20 | 0,51 a 1,20 |
+
+- **A folga sobre o vídeo é mínima:** com pessoa, o fluxo fica perto de 30 quadros/s. Em
+  outra execução do mesmo dia, o E1 deu 29,2, e aí o tempo até a decisão não vale.
+- Com E1 e E2, as quatro passagens deram `BLOQUEADO` em A e em B. `LIBERADO` e
+  `INDETERMINADO` seguem demonstrados só pelo roteiro. O vídeo é artificial: essas saídas
+  não avaliam os modelos nem as associações.
 
 ### Pendências
 - O autor gravar o vídeo de fumaça (`data/fumaca/fumaca.mp4`) e conferir regiões e
-  registradores com `mostrar: true`.
-- Nível 3: integrar um modelo da F3 e medir novamente.
+  registradores com `MOSTRAR = True` no notebook `05`.
+- Processar o vídeo de fumaça com E1 e E2, corrigir defeitos sem ajustar parâmetros, ver se
+  as três decisões aparecem (senão, declarar a demonstração por roteiro) e encerrar.
 
 ### O que a próxima fase precisa saber
 - Limitações: o `LIBERADO` fica retido enquanto a passagem estiver aberta; processo morto
