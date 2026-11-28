@@ -26,7 +26,8 @@ def configurar_ultralytics(raiz: Path = RAIZ) -> None:
     Chamar antes de importar `ultralytics`, que lê esses caminhos na importação.
     """
     config = raiz / "runs" / ".ultralytics"
-    if "ultralytics" in sys.modules and os.environ.get("YOLO_CONFIG_DIR") != str(config):
+    # Como Path: no Windows a letra do disco pode vir minúscula (VS Code) e é o mesmo caminho.
+    if "ultralytics" in sys.modules and Path(os.environ.get("YOLO_CONFIG_DIR", "")) != config:
         raise RuntimeError("Chame configurar_ultralytics() antes de importar ultralytics.")
     config.mkdir(parents=True, exist_ok=True)
     os.environ["YOLO_CONFIG_DIR"] = str(config)

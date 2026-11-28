@@ -1,7 +1,10 @@
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 from epi.ambiente import configurar_ultralytics, registrar
 
@@ -28,3 +31,11 @@ def test_ultralytics_grava_dentro_do_projeto(tmp_path, monkeypatch):
     )
     saida = subprocess.run([sys.executable, "-c", codigo], capture_output=True, text=True, check=True)
     assert Path(saida.stdout.strip().splitlines()[-1]) == tmp_path / "data"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="só o Windows ignora maiúsculas no caminho")
+def test_caminho_com_outra_caixa_e_o_mesmo(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "ultralytics", object())  # já importado
+    monkeypatch.setenv("YOLO_CONFIG_DIR", str(tmp_path / "runs" / ".ultralytics").swapcase())
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: None)
+    configurar_ultralytics(tmp_path)
