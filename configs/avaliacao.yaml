@@ -6,5 +6,5 @@ tolerancia_f3: 0.005  # diferença máxima de mAP para o desenvolvimento da F3
 # Confiança para relatar P, R e F1, escolhida no desenvolvimento por notebooks/04 e publicada
 # antes do teste. Não define os limiares do ponto de controle.
 limiares:
-  e1: null
-  e2: null
+  e1: 0.25125125125125125
+  e2: 0.4114114114114114
