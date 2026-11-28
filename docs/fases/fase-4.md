@@ -167,3 +167,13 @@ em 0,5, diferente do 0,7 da avaliação. Definir o valor do sistema na calibraç
 ## Parte 2 — Encerramento
 
 Fase não encerrada.
+
+**Andamento (28/11/2026), no Kaggle (Tesla T4, execução `Interactive`):**
+- Desenvolvimento no commit `8da5abd`: F3 reproduzida, com diferenças de AP, P e R abaixo
+  de 0,000002; limiares publicados no commit `1e4b72c`.
+- **Teste executado uma única vez**, no commit `1e4b72c`: as quatro execuções terminaram.
+  **Não repetir.**
+- Persistência do notebook em *Files only* (mudança em relação ao ajuste do local): os
+  resultados em `/kaggle/working` sobreviveram ao desligamento da sessão antes do teste. O
+  texto do notebook `04` ainda diz que se perdem.
+- Falta trazer `entrega.zip`, publicar as tabelas em `experimentos/f4/` e encerrar.
