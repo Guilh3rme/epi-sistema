@@ -68,9 +68,10 @@ python -m epi.clp            # CLP simulado em 127.0.0.1:5020
 jupyter nbconvert --to notebook --execute notebooks/05_ponto_de_controle.ipynb --output-dir runs/executados
 ```
 
-Parâmetros em `configs/ponto_de_controle.yaml` (provisórios). Sem um modelo de EPI treinado,
-a demonstração usa um detector roteirizado. O sistema é apoio ao controle de acesso e
-**não é uma função de segurança certificada**.
+Parâmetros em `configs/ponto_de_controle.yaml` (provisórios). A demonstração das três
+decisões usa um detector roteirizado; depois dela, o notebook roda o mesmo fluxo com os
+modelos treinados, se estiverem em `runs/pesos/`, sem escolher o modelo do sistema. O sistema
+é apoio ao controle de acesso e **não é uma função de segurança certificada**.
 
 ## Regras
 

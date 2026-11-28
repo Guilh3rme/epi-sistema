@@ -14,8 +14,14 @@ modelos:
   pose: runs/pesos/yolo26n-pose.pt
   roteiro: null                    # YAML que define os EPIs; ver roteiro_demo.yaml
 
-# Nome da classe no modelo -> classe do projeto (COCO, SH17 e Construction-PPE).
+# Nome da classe no modelo -> classe do projeto (COCO, SH17, Construction-PPE e modelos da F3).
 classes:
+  pessoa: pessoa
+  capacete: capacete
+  oculos: oculos
+  luvas: luvas
+  calcado: calcado
+  colete: colete
   person: pessoa
   Person: pessoa
   helmet: capacete
