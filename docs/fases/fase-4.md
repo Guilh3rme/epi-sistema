@@ -166,14 +166,103 @@ em 0,5, diferente do 0,7 da avaliação. Definir o valor do sistema na calibraç
 
 ## Parte 2 — Encerramento
 
-Fase não encerrada.
+- **Encerrada em:** pendente (falta a revisão das tabelas pelo autor)
 
-**Andamento (28/11/2026), no Kaggle (Tesla T4, execução `Interactive`):**
-- Desenvolvimento no commit `8da5abd`: F3 reproduzida, com diferenças de AP, P e R abaixo
-  de 0,000002; limiares publicados no commit `1e4b72c`.
-- **Teste executado uma única vez**, no commit `1e4b72c`: as quatro execuções terminaram.
-  **Não repetir.**
-- Persistência do notebook em *Files only* (mudança em relação ao ajuste do local): os
-  resultados em `/kaggle/working` sobreviveram ao desligamento da sessão antes do teste. O
-  texto do notebook `04` ainda diz que se perdem.
-- Falta trazer `entrega.zip`, publicar as tabelas em `experimentos/f4/` e encerrar.
+### O que foi feito
+Módulo `avaliacao`, testes e notebook `04`. No Kaggle (Tesla T4, execução `Interactive`,
+28/11/2026), em duas passagens:
+
+1. Desenvolvimento no commit `8da5abd`: F3 reproduzida, com diferenças de AP, P e R abaixo
+   de 0,000002; limiares de confiança escolhidos e publicados no commit `1e4b72c`
+   (E1 = 0,251 e E2 = 0,411).
+2. **Teste executado uma única vez**, no commit `1e4b72c`, sem código modificado: as quatro
+   execuções terminaram, cada uma com um só registro de sessão. **Não repetir.**
+
+Conferido no computador local, sem inferência: SHA-256 das predições, marcações e curvas;
+pesos, limiares, impressão do relatório das divisões, número de imagens, commit e sessão de
+cada execução; e tabelas remontadas a partir dos arquivos salvos, idênticas às do Kaggle.
+
+### O que mudou em relação ao detalhamento (e por quê)
+- Kaggle no lugar do Colab, sem GPU disponível (ajuste do local, acima).
+- Persistência do notebook em *Files only*: `/kaggle/working` sobreviveu ao desligamento da
+  sessão antes e depois do teste, ao contrário do previsto no ajuste do local.
+- `KAGGLE_KERNEL_RUN_TYPE` confirmada: valeu `Interactive` na execução.
+- Predições e curvas **não estão no Drive**: ficam em `runs/kaggle/entrega.zip` (cópia local
+  fora do git, 7.657.889 bytes, SHA-256
+  `93e11d7743e068581be0b04f17f5233c40284889eff2a6a1fc36624ce3697782`) e na saída do notebook
+  privado no Kaggle.
+
+### Decisões tomadas
+| Decisão | Motivo | Permanente? (copiar para o plano) |
+|---|---|---|
+| Avaliação no Kaggle (Tesla T4), com dataset privado | Colab sem GPU; escolha do autor | sim (já no plano) |
+| Persistência *Files only* no notebook do Kaggle | não depender de uma única sessão entre as passagens | não |
+| Teste da F4 encerrado no commit `1e4b72c`; não repetir | execução única | sim |
+
+### Resultados
+Tabelas completas: [por classe](../../experimentos/f4/por_classe.md) e
+[por tamanho](../../experimentos/f4/por_tamanho.md) (também em CSV). Registro com commit,
+versões, GPU, pesos, limiares e SHA-256:
+[resumo.json](../../experimentos/f4/resumo.json) e
+[desenvolvimento.json](../../experimentos/f4/desenvolvimento.json).
+
+Média simples de pessoa, capacete, colete e luvas. P, R e F1 no limiar fixado no
+desenvolvimento. **Estes números não escolhem modelo, limiar nem N.**
+
+| Execução | Imagens | P | R | F1 | mAP@0,5 | mAP@0,5:0,95 |
+|---|---|---|---|---|---|---|
+| E1, interno (SH17) | 1.620 | 0,692 | 0,605 | 0,638 | 0,618 | 0,431 |
+| E1, entre bases (Construction-PPE) | 1.000 | 0,879 | 0,707 | 0,779 | 0,781 | 0,562 |
+| E2, interno (Construction-PPE) | 200 | 0,950 | 0,819 | 0,879 | 0,877 | 0,696 |
+| E2, entre bases (SH17) | 1.620 | 0,386 | 0,526 | 0,381 | 0,361 | 0,232 |
+
+**E1 e E2 no mesmo conjunto (teste do SH17, 1.620 imagens).** Só esta comparação usa as
+mesmas imagens; E1 é teste interno e E2, entre bases.
+
+| Classe | Caixas | E1 mAP@0,5 | E2 mAP@0,5 | E1 mAP@0,5:0,95 | E2 mAP@0,5:0,95 |
+|---|---|---|---|---|---|
+| pessoa | 2.734 | 0,894 | 0,741 | 0,720 | 0,467 |
+| capacete | 154 | 0,699 | 0,390 | 0,484 | 0,268 |
+| colete | 97 | 0,391 | 0,173 | 0,222 | 0,114 |
+| luvas | 529 | 0,486 | 0,142 | 0,298 | 0,080 |
+| média | — | 0,618 | 0,361 | 0,431 | 0,232 |
+
+**E1 teve valores maiores entre bases do que no interno.** Os conjuntos são diferentes.
+Nas classes principais, as caixas pequenas são 523 de 3.514 (15%) no interno e 3.175 de
+7.764 (41%) entre bases. Nas faixas pequena e média, a média das principais foi maior entre
+bases (R 0,454 e 0,892; no interno, 0,286 e 0,670), com poucas caixas de colete no interno
+(36 pequenas e 41 médias). A causa não foi investigada.
+
+**Faixas com poucas caixas** não sustentam conclusão, por exemplo luvas grandes na
+Construction-PPE (6 entre bases de E1, 1 no interno de E2) e óculos grandes (13 no SH17,
+1 na Construction-PPE completa, nenhuma no interno de E2). As médias por faixa incluem essas
+classes.
+
+| Exp. | SHA-256 do peso | Limiar |
+|---|---|---|
+| E1 | `be63f8282c23856dd99c015998262b055f41462410fdae164a68820ad94203e4` | 0,251 |
+| E2 | `3699e24794547147570842171f4b2a8f4137085071249ad89d846d77ad949d8b` | 0,411 |
+
+### Limitações
+- Teste interno de E1 provavelmente otimista: 92% das imagens são de fotógrafos do treino.
+- Teste interno de E2 com só 200 imagens, em base com forte indício de imagens geradas.
+- Poucas caixas de capacete (154) e colete (97, em 45 imagens) no teste do SH17.
+- Uma semente por experimento e sem intervalos de confiança (F8).
+- Bases públicas: nada aqui mede o desempenho no ambiente das gravações.
+
+### Pendências
+- Revisão das tabelas pelo autor, para encerrar a fase.
+- A célula de texto do notebook `04` ainda diz que os resultados do Kaggle se perdem ao fim
+  da sessão.
+- Opcional: guardar uma cópia de `entrega.zip` no Drive (`epi-sistema/f4/`).
+
+### O que a próxima fase precisa saber
+- Modelo, limiares do ponto de controle e N são escolhidos na calibração da F6, sem usar
+  estes resultados.
+- Os limiares de `configs/avaliacao.yaml` servem só ao relato desta fase.
+- A avaliação usou supressão de caixas repetidas em 0,7; o ponto de controle usa 0,5.
+
+### Atualizações feitas
+- [ ] Status no plano (após a revisão do autor)
+- [x] Decisões acumuladas no plano
+- [x] Metodologia: nada

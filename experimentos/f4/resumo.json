@@ -1,0 +1,126 @@
+{
+  "e1_interno": {
+    "execucao": "e1_interno",
+    "experimento": "e1",
+    "split": "test",
+    "peso_sha256": "be63f8282c23856dd99c015998262b055f41462410fdae164a68820ad94203e4",
+    "limiar": 0.25125125125125125,
+    "relatorio_divisoes_sha256": "32ffe9aec3eec475b1b02b3f0b453c3c10a61cdc4ce0e2e5d879164f0ad4547d",
+    "imagens": 1620,
+    "sha256": {
+      "predicoes.json": "f00cc65120211c3ea9d184e1c3c648f6990d01a1288b7b3d13f7e729cbdae49a",
+      "marcacoes.json": "b92616b0ae6443e05771bde2532c5014879519d04d759c248bc22f18adf42eba",
+      "curvas.json": "512c7299b57f7d3413685a59f4f5ead13db3e4a02b2b889f35914e5df72f622c"
+    },
+    "sessoes": [
+      {
+        "data_utc": "2026-11-28T20:28:20+00:00",
+        "colab": false,
+        "kaggle": true,
+        "sistema": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "python": "3.13.16",
+        "torch": "2.11.0+cu130",
+        "ultralytics": "8.4.219",
+        "cuda": "13.0",
+        "cuda_disponivel": true,
+        "gpu": "Tesla T4",
+        "semente": 0,
+        "commit": "1e4b72c5b1675298c5984af292823483806535fb",
+        "codigo_modificado": false
+      }
+    ]
+  },
+  "e1_cruzado": {
+    "execucao": "e1_cruzado",
+    "experimento": "e1",
+    "split": "test",
+    "peso_sha256": "be63f8282c23856dd99c015998262b055f41462410fdae164a68820ad94203e4",
+    "limiar": 0.25125125125125125,
+    "relatorio_divisoes_sha256": "32ffe9aec3eec475b1b02b3f0b453c3c10a61cdc4ce0e2e5d879164f0ad4547d",
+    "imagens": 1000,
+    "sha256": {
+      "predicoes.json": "7294dd3bcda32c3b9ca33568e55f0a87cede0339bccbe4716d1c54c684b6c204",
+      "marcacoes.json": "cf6bfa558ba615e584b4231479b164d9044d47788bef5b908153f3197bb945bd",
+      "curvas.json": "46850647fbcba233f6bcf91be45544471b0e8691d10bd51302181c3c26ba08b8"
+    },
+    "sessoes": [
+      {
+        "data_utc": "2026-11-28T20:28:47+00:00",
+        "colab": false,
+        "kaggle": true,
+        "sistema": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "python": "3.13.16",
+        "torch": "2.11.0+cu130",
+        "ultralytics": "8.4.219",
+        "cuda": "13.0",
+        "cuda_disponivel": true,
+        "gpu": "Tesla T4",
+        "semente": 0,
+        "commit": "1e4b72c5b1675298c5984af292823483806535fb",
+        "codigo_modificado": false
+      }
+    ]
+  },
+  "e2_interno": {
+    "execucao": "e2_interno",
+    "experimento": "e2",
+    "split": "test",
+    "peso_sha256": "3699e24794547147570842171f4b2a8f4137085071249ad89d846d77ad949d8b",
+    "limiar": 0.4114114114114114,
+    "relatorio_divisoes_sha256": "32ffe9aec3eec475b1b02b3f0b453c3c10a61cdc4ce0e2e5d879164f0ad4547d",
+    "imagens": 200,
+    "sha256": {
+      "predicoes.json": "a0a912a8851cb310da0daa5e0f93c88610f68e427959db1424e77b2db596fc8e",
+      "marcacoes.json": "f62c431169101aa74b8deb7a11bd0ce6b34a7ec2318ccc08c45db587c1549232",
+      "curvas.json": "2db08a5cfa160db9a79fd2b52a30161eff034ee4fed5b79f69237f29a50b644d"
+    },
+    "sessoes": [
+      {
+        "data_utc": "2026-11-28T20:29:01+00:00",
+        "colab": false,
+        "kaggle": true,
+        "sistema": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "python": "3.13.16",
+        "torch": "2.11.0+cu130",
+        "ultralytics": "8.4.219",
+        "cuda": "13.0",
+        "cuda_disponivel": true,
+        "gpu": "Tesla T4",
+        "semente": 0,
+        "commit": "1e4b72c5b1675298c5984af292823483806535fb",
+        "codigo_modificado": false
+      }
+    ]
+  },
+  "e2_cruzado": {
+    "execucao": "e2_cruzado",
+    "experimento": "e2",
+    "split": "test",
+    "peso_sha256": "3699e24794547147570842171f4b2a8f4137085071249ad89d846d77ad949d8b",
+    "limiar": 0.4114114114114114,
+    "relatorio_divisoes_sha256": "32ffe9aec3eec475b1b02b3f0b453c3c10a61cdc4ce0e2e5d879164f0ad4547d",
+    "imagens": 1620,
+    "sha256": {
+      "predicoes.json": "4cd74c0a3b6e87aa2a02afd5e34230467892d3fcf6868c81541ad38167c382cb",
+      "marcacoes.json": "b92616b0ae6443e05771bde2532c5014879519d04d759c248bc22f18adf42eba",
+      "curvas.json": "f26742eb291cb9e1961f84a645918d8e82565ba86ba45260bd7287821e1426fc"
+    },
+    "sessoes": [
+      {
+        "data_utc": "2026-11-28T20:29:05+00:00",
+        "colab": false,
+        "kaggle": true,
+        "sistema": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "python": "3.13.16",
+        "torch": "2.11.0+cu130",
+        "ultralytics": "8.4.219",
+        "cuda": "13.0",
+        "cuda_disponivel": true,
+        "gpu": "Tesla T4",
+        "semente": 0,
+        "commit": "1e4b72c5b1675298c5984af292823483806535fb",
+        "codigo_modificado": false
+      }
+    ]
+  }
+}
