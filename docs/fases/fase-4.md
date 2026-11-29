@@ -186,6 +186,10 @@ cada execução; e tabelas remontadas a partir dos arquivos salvos, idênticas �
 - Kaggle no lugar do Colab, sem GPU disponível (ajuste do local, acima).
 - Persistência do notebook em *Files only*: `/kaggle/working` sobreviveu ao desligamento da
   sessão antes e depois do teste, ao contrário do previsto no ajuste do local.
+- As duas passagens rodaram em **sessões diferentes**, e não na mesma, com o mesmo tipo de
+  GPU (Tesla T4) e as mesmas versões registradas. A reprodução da F3 foi feita na primeira
+  sessão e **não foi repetida** antes do teste, que reaproveitou o `desenvolvimento.json`
+  salvo, com o mesmo peso.
 - `KAGGLE_KERNEL_RUN_TYPE` confirmada: valeu `Interactive` na execução.
 - Predições e curvas **não estão no Drive**: ficam em `runs/kaggle/entrega.zip` (cópia local
   fora do git, 7.657.889 bytes, SHA-256
@@ -235,8 +239,8 @@ bases (R 0,454 e 0,892; no interno, 0,286 e 0,670), com poucas caixas de colete 
 
 **Faixas com poucas caixas** não sustentam conclusão, por exemplo luvas grandes na
 Construction-PPE (6 entre bases de E1, 1 no interno de E2) e óculos grandes (13 no SH17,
-1 na Construction-PPE completa, nenhuma no interno de E2). As médias por faixa incluem essas
-classes.
+1 na Construction-PPE completa, nenhuma no interno de E2). A média das principais por faixa
+inclui as luvas; óculos fica fora dela.
 
 | Exp. | SHA-256 do peso | Limiar |
 |---|---|---|
