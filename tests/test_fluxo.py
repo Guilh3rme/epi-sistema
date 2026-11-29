@@ -169,6 +169,77 @@ def test_exibicao_nao_grava_e_q_encerra_sem_liberar(tmp_path, monkeypatch):
     assert arquivos(tmp_path) == [".json", ".jsonl", ".mp4"]
 
 
+def test_retorno_recebe_cada_quadro_sem_gravar(tmp_path, monkeypatch):
+    CLPFalso(monkeypatch)
+    vistos = []
+
+    r = fluxo.executar(video(tmp_path, 8), config(tmp_path), detector_de([(8, 0.9)]), sem_pose,
+                       ao_quadro=vistos.append)
+
+    assert r["falha"] is None and [i["quadro"] for i in vistos] == list(range(1, 9))
+    assert vistos[0]["tela"].any() and set(vistos[0]["estados"]) == {"A", "B"}
+    assert vistos[-1]["registradores"][0] == 1 and vistos[-1]["situacao"]["A"] == LIBERADO
+    assert arquivos(tmp_path) == [".json", ".jsonl", ".mp4"]
+
+
+class Interrupcao(BaseException):
+    """Como a parada do Streamlit, que não é uma `Exception`."""
+
+
+@pytest.mark.parametrize("como", ["devolve_false", "levanta"])
+def test_parada_depois_de_liberado_zera_o_clp(tmp_path, monkeypatch, como):
+    falso = CLPFalso(monkeypatch)
+
+    def ao_quadro(info):
+        if info["registradores"][0] != 1:
+            return None
+        if como == "levanta":
+            raise Interrupcao
+        return False
+
+    def rodar():
+        return fluxo.executar(video(tmp_path, 12), config(tmp_path), detector_de([(12, 0.9)]),
+                              sem_pose, ao_quadro=ao_quadro)
+
+    if como == "levanta":
+        with pytest.raises(Interrupcao):
+            rodar()
+    else:
+        assert rodar()["falha"] == "interrompido"
+    assert 1 in falso.escritas and falso.escritas[-1] == 0 and falso.registradores[0] == 0
+
+
+def test_camera_ao_vivo_nao_mede_tempo_e_perda_e_indeterminada(tmp_path, monkeypatch):
+    falso = CLPFalso(monkeypatch)
+    abertas = []
+
+    class Camera:
+        def __init__(self, origem):
+            abertas.append(origem)
+            self.restam = 6
+
+        def isOpened(self):
+            return True
+
+        def get(self, prop):
+            return {cv2.CAP_PROP_FRAME_HEIGHT: ALTURA, cv2.CAP_PROP_FRAME_WIDTH: LARGURA}.get(prop, 30)
+
+        def read(self):
+            self.restam -= 1
+            return (self.restam >= 0), np.zeros((ALTURA, LARGURA, 3), np.uint8)
+
+        def release(self):
+            pass
+
+    monkeypatch.setattr(cv2, "VideoCapture", Camera)
+    c = {**config(tmp_path), "video": "outro.mp4"}  # o índice 0 não pode virar este arquivo
+    r = fluxo.executar(0, c, detector_de([(6, 0.9)]), sem_pose)
+
+    assert abertas == [0] and r["quadros"] == 6 and r["falha"].startswith("falha_camera")
+    assert r["decisoes"] and all(d["tempos"]["ate_decisao_s"] is None for d in r["decisoes"])
+    assert not r["fluxo_acompanha_video"] and falso.registradores[0] == 0
+
+
 def test_video_que_nao_abre_e_indeterminado(tmp_path, monkeypatch):
     falso = CLPFalso(monkeypatch)
     r = fluxo.executar(tmp_path / "nao_existe.mp4", config(tmp_path), detector_de([]), sem_pose)

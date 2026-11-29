@@ -143,15 +143,21 @@ def desenhar(quadro, dets, areas, linhas):
     return tela
 
 
-def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None, pose=None) -> dict:
+def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None, pose=None,
+             ao_quadro=None) -> dict:
     """Processa um vídeo e devolve o resumo; `detector` e `pose` substituem os modelos.
 
+    `video` é um caminho ou o índice de uma câmera ao vivo. `ao_quadro(info)` recebe cada
+    quadro processado, para exibição; devolver False encerra a execução.
     Falha de câmera, modelo ou processamento aparece em `resumo["falha"]`.
     """
     if not isinstance(config, dict):
         config = carregar_yaml(config)
     _validar(config)
-    video = str(video or config["video"])
+    video = config["video"] if video is None else video
+    camera = isinstance(video, int)
+    if not camera:
+        video = str(video)
     par = {**config["parametros"], "exigidos": config["exigidos"]}
     ativa = config["associacao_ativa"]
 
@@ -233,11 +239,12 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
         ambiente.update(registrar(pasta.parent / "ambiente", semente=0))
         saida.zerar("partida")
         motivo = "falha_camera"
-        captura = cv2.VideoCapture(str(RAIZ / video))
+        captura = cv2.VideoCapture(video if camera else str(RAIZ / video))
         if not captura.isOpened():
             raise OSError(f"o vídeo não abre: {video}")
-        fps_video = captura.get(cv2.CAP_PROP_FPS)
-        total = int(captura.get(cv2.CAP_PROP_FRAME_COUNT))
+        # Câmera ao vivo pode descartar quadros: contá-los não mede o tempo até a decisão.
+        fps_video = 0.0 if camera else captura.get(cv2.CAP_PROP_FPS)
+        total = 0 if camera else int(captura.get(cv2.CAP_PROP_FRAME_COUNT))
         forma = (
             int(captura.get(cv2.CAP_PROP_FRAME_HEIGHT)),
             int(captura.get(cv2.CAP_PROP_FRAME_WIDTH)),
@@ -294,22 +301,37 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
             if pessoa is not None:
                 iteracoes.append(time.perf_counter() - antes_da_leitura)
 
-            if config.get("mostrar"):
+            if config.get("mostrar") or ao_quadro:
                 antes = time.perf_counter()
                 areas = {} if pontos is None else regioes(pontos, quadro.shape, par)
-                linhas = [f"{a}: {situacao[a]}" + (" (ativa)" if a == ativa else "")
-                          for a in ASSOCIACOES]
-                linhas.append(f"CLP: {clp.ler(saida.cliente)}  portao: {'sim' if passou else 'nao'}")
-                cv2.imshow("ponto de controle (q encerra)", desenhar(quadro, dets, areas, linhas))
-                resto = 1 / fps_video - (time.perf_counter() - t0) if fps_video > 0 else 0
-                tecla = cv2.waitKey(max(1, int(resto * 1000)))
+                registradores = clp.ler(saida.cliente)
+                parar = False
+                if ao_quadro:
+                    parar = ao_quadro({
+                        "quadro": indice, "tela": desenhar(quadro, dets, areas, []),
+                        "situacao": dict(situacao), "estados": estados, "portao": passou,
+                        "registradores": registradores, "decisoes": list(decisoes),
+                        "fps_video": fps_video,
+                    }) is False
+                if config.get("mostrar"):
+                    linhas = [f"{a}: {situacao[a]}" + (" (ativa)" if a == ativa else "")
+                              for a in ASSOCIACOES]
+                    linhas.append(f"CLP: {registradores}  portao: {'sim' if passou else 'nao'}")
+                    cv2.imshow("ponto de controle (q encerra)",
+                               desenhar(quadro, dets, areas, linhas))
+                    resto = 1 / fps_video - (time.perf_counter() - t0) if fps_video > 0 else 0
+                    tecla = cv2.waitKey(max(1, int(resto * 1000)))
+                    parar = parar or tecla & 0xFF == ord("q")
                 exibicao += time.perf_counter() - antes
-                if tecla & 0xFF == ord("q"):
+                if parar:
                     motivo = falha = "interrompido"
                     break
     except Exception as erro:  # qualquer falha vira INDETERMINADO, nunca libera
         falha = f"{motivo}: {type(erro).__name__}: {erro}"
         print("FALHA:", falha)
+    except BaseException:  # Ctrl+C ou parada do Streamlit: encerra sem liberar e repassa
+        motivo = falha = "interrompido"
+        raise
     finally:
         fps = fps_laco()
         try:

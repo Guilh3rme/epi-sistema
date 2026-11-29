@@ -16,6 +16,7 @@ demonstração. Ainda não há resultados do sistema com gravações próprias.
 |---|---|
 | `notebooks/` | notebooks numerados, que apenas orquestram |
 | `src/epi/` | código reutilizável |
+| `app/` | aplicativo de demonstração |
 | `configs/` | parâmetros |
 | `experimentos/` | registros e curvas dos treinos |
 | `tests/` | testes |
@@ -74,6 +75,21 @@ Parâmetros em `configs/ponto_de_controle.yaml` (provisórios). A demonstração
 decisões usa um detector roteirizado; depois dela, o notebook roda o mesmo fluxo com os
 modelos treinados, se estiverem em `runs/pesos/`, sem escolher o modelo do sistema. O sistema
 é apoio ao controle de acesso e **não é uma função de segurança certificada**.
+
+## Demonstração (MVP, em desenvolvimento)
+
+Com os pesos em `runs/pesos/`, na raiz do repositório:
+
+```powershell
+pip install -e ".[app]"
+python -m streamlit run app/painel.py     # abre em http://127.0.0.1:8501
+```
+
+O aplicativo inicia o CLP simulado e mostra o ponto de controle sobre a demonstração
+roteirizada (detecção de EPI **simulada**), o vídeo de fumaça em `data/fumaca/` ou a webcam,
+com E1 ou E2. Atende só no próprio computador e não altera parâmetros. Não grava o que vem da
+câmera ou do vídeo; só monta o vídeo sintético da demonstração em `runs/f5a/`. O que for
+visto nele só serve para corrigir defeitos, não para escolher modelo ou limiares.
 
 ## Regras
 

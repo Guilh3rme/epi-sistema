@@ -16,6 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest", "ipykernel", "nbconvert", "nbstripout"]
+app = ["streamlit==1.67.0"]  # demonstração local; fora do Colab e do Kaggle
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,0 +1,11 @@
+# Aplicativo de demonstração (app/painel.py): só neste computador e sem envio de estatísticas.
+[server]
+address = "127.0.0.1"
+headless = true
+
+[browser]
+gatherUsageStats = false
+serverAddress = "127.0.0.1"
+
+[client]
+toolbarMode = "minimal"

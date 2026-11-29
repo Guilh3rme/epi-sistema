@@ -14,7 +14,7 @@ modelos E1 e E2. Parâmetros provisórios. Nenhuma pessoa real passou pelo fluxo
 Aplicativo local, aberto com um comando, que mostra o ponto de controle de ponta a ponta.
 
 **O que tem na tela**
-- Fonte: demonstração montada do `bus.jpg`, arquivo de vídeo local em `data/` ou webcam.
+- Fonte: demonstração montada do `bus.jpg`, vídeo de fumaça em `data/fumaca/` ou webcam.
 - Detector: roteiro (simulado, só na demonstração), E1 ou E2. Nenhum modelo é escolhido como
   o do sistema.
 - Regra da área (EPIs exigidos) e associação que vai ao CLP (A ou B; as duas rodam).
@@ -79,3 +79,21 @@ incluída com a regra acima; F5 encerrada; telas acima suficientes; F8 depois da
 ## Parte 2 — Encerramento
 
 Fase não encerrada.
+
+**Andamento (29/11/2026),** conferido pelo assistente no navegador local (RTX 4060 Ti):
+- Passos 1 a 3 feitos; 126 testes passam.
+- Demonstração roteirizada: as três decisões, iguais às esperadas no roteiro.
+- E1 e E2 rodam; sobre o vídeo montado só deram `BLOQUEADO`, como na F5.
+- Fonte de vídeo conferida com uma cópia temporária do vídeo montado. **Mudança em relação ao
+  detalhamento:** o aplicativo lista só `data/fumaca/`, e não todo `data/`, para nunca abrir
+  gravações de calibração ou de teste, que são processadas nas condições da F6.
+- "Parar", mudança de opção e fechamento da aba durante a execução encerram o fluxo e zeram o
+  CLP (conferido nos eventos).
+- O fluxo não grava imagens. O aplicativo só monta o vídeo sintético da demonstração, a
+  partir do `bus.jpg`, em `runs/f5a/` (fora do git). Escutas só em `127.0.0.1`.
+- Com o aplicativo, o fluxo ficou em 25 a 27 quadros/s com pessoa, abaixo dos 30 do vídeo,
+  e por isso o tempo até a decisão não é exibido. Sem interface, no mesmo computador e com
+  E1 (três rodadas, CLP simulado), o fluxo ficou em 30,5 a 31,3 quadros/s, inclusive
+  codificando cada quadro em JPEG. A queda aparece com o servidor do Streamlit e o navegador
+  ativos; não foi separado qual dos dois pesa.
+- **Webcam não conferida:** falta o autor abrir e informar defeitos (passo 4).
