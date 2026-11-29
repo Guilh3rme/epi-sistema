@@ -166,7 +166,7 @@ em 0,5, diferente do 0,7 da avaliação. Definir o valor do sistema na calibraç
 
 ## Parte 2 — Encerramento
 
-- **Encerrada em:** pendente (falta a revisão das tabelas pelo autor)
+- **Encerrada em:** 28/11/2026, com as tabelas revisadas pelo autor
 
 ### O que foi feito
 Módulo `avaliacao`, testes e notebook `04`. No Kaggle (Tesla T4, execução `Interactive`,
@@ -255,7 +255,6 @@ inclui as luvas; óculos fica fora dela.
 - Bases públicas: nada aqui mede o desempenho no ambiente das gravações.
 
 ### Pendências
-- Revisão das tabelas pelo autor, para encerrar a fase.
 - A célula de texto do notebook `04` ainda diz que os resultados do Kaggle se perdem ao fim
   da sessão.
 - Opcional: guardar uma cópia de `entrega.zip` no Drive (`epi-sistema/f4/`).
@@ -267,6 +266,6 @@ inclui as luvas; óculos fica fora dela.
 - A avaliação usou supressão de caixas repetidas em 0,7; o ponto de controle usa 0,5.
 
 ### Atualizações feitas
-- [ ] Status no plano (após a revisão do autor)
+- [x] Status no plano
 - [x] Decisões acumuladas no plano
 - [x] Metodologia: nada

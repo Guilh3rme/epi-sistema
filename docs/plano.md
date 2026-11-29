@@ -33,7 +33,7 @@ A prioridade é o sistema (F1 a F6). Documentos e artigo vêm depois dele.
 | F1 | Repositório e ambiente | metodologia v1.1 | concluída |
 | F2 | Preparação das bases | F1 | concluída |
 | F3 | Treino E1 e E2 | F2 | concluída |
-| F4 | Avaliação e teste entre bases | F3 | em desenvolvimento |
+| F4 | Avaliação e teste entre bases | F3 | concluída |
 | F5 | Ponto de controle e CLP simulado | F1; modelo de F3 para integrar | em desenvolvimento |
 | F6 | Gravações de calibração e de teste | F4, F5 | não iniciada |
 | F7 | Consolidação dos resultados | F6 | não iniciada |
