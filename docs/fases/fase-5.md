@@ -190,15 +190,18 @@ registra tempo até a decisão, latência até o CLP e FPS.
 
 ## Parte 2 — Encerramento
 
-- **Encerrada em:** dd/mm/aaaa
+- **Encerrada em:** 29/11/2026
 
 ### O que foi feito
-Fase **em andamento**. Módulos `associacao`, `decisao`, `deteccao`, `clp` e `fluxo`, testes,
-configuração, roteiro de demonstração e notebook `05`: nível 2 (pose real e detector
-roteirizado) e, em 28/11/2026, nível 3 (modelos E1 e E2 sobre o vídeo montado). Faltam o
-vídeo de fumaça e a conferência na tela pelo autor.
+Módulos `associacao`, `decisao`, `deteccao`, `clp` e `fluxo`, testes, configuração, roteiro
+de demonstração e notebook `05`: nível 2 (pose real e detector roteirizado) e, em
+28/11/2026, nível 3 (modelos E1 e E2 sobre o vídeo montado). O critério de pronto foi
+atendido no nível 3, com `LIBERADO` e `INDETERMINADO` demonstrados só por roteiro.
 
 ### O que mudou em relação ao detalhamento (e por quê)
+- **Vídeo de fumaça (passo 5) e conferência na tela** passaram para o início da F6, por
+  decisão do autor em 29/11/2026 (plano v1.6): as gravações próprias ficam para depois do
+  MVP. Nenhuma pessoa real passou pelo fluxo nesta fase.
 - **Segurança, após revisão:** só libera em um quadro aprovado pelo portão e com uma única
   pessoa; um `LIBERADO` ativo é zerado quando aparece uma segunda pessoa.
 - **Segurança, após revisão:** caixas da mesma classe com IoU acima de `iou_duplicata`
@@ -244,11 +247,11 @@ passam.
   `INDETERMINADO` seguem demonstrados só pelo roteiro. O vídeo é artificial: essas saídas
   não avaliam os modelos nem as associações.
 
-### Pendências
+### Pendências (no início da F6, antes da calibração)
 - O autor gravar o vídeo de fumaça (`data/fumaca/fumaca.mp4`) e conferir regiões e
-  registradores com `MOSTRAR = True` no notebook `05`.
-- Processar o vídeo de fumaça com E1 e E2, corrigir defeitos sem ajustar parâmetros, ver se
-  as três decisões aparecem (senão, declarar a demonstração por roteiro) e encerrar.
+  registradores com pessoa real.
+- Processar o vídeo de fumaça com E1 e E2, corrigir defeitos sem ajustar parâmetros e ver se
+  as três decisões aparecem.
 
 ### O que a próxima fase precisa saber
 - Limitações: o `LIBERADO` fica retido enquanto a passagem estiver aberta; processo morto
@@ -258,6 +261,6 @@ passam.
   (erra para o lado de não liberar); a segunda pessoa só é percebida se for detectada.
 
 ### Atualizações feitas
-- [ ] Status no plano
-- [ ] Decisões acumuladas no plano
-- [ ] Metodologia (somente se houve mudança aprovada de método)
+- [x] Status no plano
+- [x] Decisões acumuladas no plano
+- [x] Metodologia: as regras de segurança estão na v1.3; a reorganização, na v1.6

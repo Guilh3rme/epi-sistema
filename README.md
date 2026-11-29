@@ -3,8 +3,9 @@
 Verificação de conformidade de EPI em ponto de controle de acesso, com visão computacional
 e integração à automação. Projeto de mestrado (PECS/UEMA).
 
-**Estado:** modelos E1 e E2 treinados (pesos fora do git). A avaliação nos conjuntos de
-teste ainda não foi feita.
+**Estado:** modelos E1 e E2 treinados (pesos fora do git) e avaliados uma única vez nos
+conjuntos de teste ([tabelas](experimentos/f4/por_classe.md)). Em desenvolvimento: o MVP de
+demonstração. Ainda não há resultados do sistema com gravações próprias.
 
 - [Metodologia](docs/metodologia.md)
 - [Plano por fases](docs/plano.md)
@@ -55,13 +56,14 @@ Abra `notebooks/03_treino.ipynb` no Google Colab com GPU e execute tudo. O trein
 para o Drive e retomado se a sessão cair; os conjuntos de teste não são usados. Parâmetros
 em `configs/treino.yaml`. Os registros dos treinos (sem pesos) estão em `experimentos/f3/`.
 
-## Avaliação (em desenvolvimento)
+## Avaliação
 
 `notebooks/04_avaliacao.ipynb`, no Google Colab ou no Kaggle com GPU T4, reproduz o desenvolvimento,
 fixa os limiares de confiança e, depois de publicados, roda cada teste **uma única vez**.
-Parâmetros em `configs/avaliacao.yaml`; detalhes em [fase-4](docs/fases/fase-4.md).
+Parâmetros em `configs/avaliacao.yaml`; detalhes em [fase-4](docs/fases/fase-4.md). Os testes
+já foram executados (registros em `experimentos/f4/`); não repetir.
 
-## Ponto de controle (em desenvolvimento)
+## Ponto de controle
 
 ```powershell
 python -m epi.clp            # CLP simulado em 127.0.0.1:5020

@@ -1,6 +1,6 @@
-# Plano faseado (v1.5)
+# Plano faseado (v1.6)
 
-Segue a [metodologia v1.5](metodologia.md), que é a fonte de verdade. Este plano é
+Segue a [metodologia v1.6](metodologia.md), que é a fonte de verdade. Este plano é
 **macro**: tarefas, arquivos, parâmetros e entregáveis de cada fase são definidos só quando
 a fase começa, em `docs/fases/fase-N.md` (modelo em [fases/_modelo.md](fases/_modelo.md)).
 
@@ -25,7 +25,8 @@ separadamente; quem depende delas lê os dois.
 
 ## Status das fases
 
-A prioridade é o sistema (F1 a F6). Documentos e artigo vêm depois dele.
+A prioridade é o sistema (F1 a F6, com a F5A). Documentos e artigo vêm depois dele. Desde a
+v1.6, o MVP vem antes das gravações próprias.
 
 | Fase | Nome | Depende de | Status |
 |---|---|---|---|
@@ -34,14 +35,16 @@ A prioridade é o sistema (F1 a F6). Documentos e artigo vêm depois dele.
 | F2 | Preparação das bases | F1 | concluída |
 | F3 | Treino E1 e E2 | F2 | concluída |
 | F4 | Avaliação e teste entre bases | F3 | concluída |
-| F5 | Ponto de controle e CLP simulado | F1; modelo de F3 para integrar | em desenvolvimento |
-| F6 | Gravações de calibração e de teste | F4, F5 | não iniciada |
+| F5 | Ponto de controle e CLP simulado | F1; modelo de F3 para integrar | concluída |
+| F5A | MVP: aplicativo de demonstração | F5 | em desenvolvimento |
+| F6 | Vídeo de fumaça, calibração e teste | F4, F5A | não iniciada |
 | F7 | Consolidação dos resultados | F6 | não iniciada |
 | F8 | Extensão: comparações e intervalos de confiança | F7 | não iniciada |
 | F9 | Dissertação | F7, F8 | não iniciada |
 | F10 | Artigo | F8 | não iniciada |
 
-Mínimo viável: F1 a F7.
+MVP do sistema: F1 a F5A, demonstrável sem gravações próprias. Mínimo para a dissertação:
+F1 a F7.
 
 ## Fases
 
@@ -101,7 +104,16 @@ Mínimo viável: F1 a F7.
   mínimo viável? Como medir latência? Pode começar com modelo pré-treinado enquanto F3 não
   termina?
 
-### F6 — Gravações de calibração e de teste
+### F5A — MVP: aplicativo de demonstração
+- **Objetivo:** aplicativo local em Streamlit que mostra o ponto de controle de ponta a
+  ponta: demonstração roteirizada, E1 e E2 sobre vídeo local e webcam ao vivo, sem gravar
+  imagens e sem escolher modelo nem parâmetros.
+- **Passa adiante quando:** abre com um comando, mostra as três decisões (por roteiro), roda
+  E1 e E2, não salva imagens e o autor revisa na tela, inclusive com a webcam.
+
+### F6 — Vídeo de fumaça, calibração e teste
+- **Antes da calibração:** vídeo de fumaça (só o autor) e conferência de regiões e
+  registradores com pessoa real, para corrigir defeitos sem ajustar parâmetros.
 - **Objetivo:** responder à PQ2 e à PQ3: calibração (~30 passagens) em um dia para escolher
   o modelo do sistema, limiares e N, e para ajustar as associações A e B; congelar tudo;
   teste (100 passagens) em outro dia, executado uma única vez com **A e B**. Vídeos brutos
@@ -168,3 +180,5 @@ Mínimo viável: F1 a F7.
 | 27/11/2026 | F4 | Fotógrafos em comum no SH17 registrados como limitação antes do teste (metodologia v1.5) | 92% das imagens de teste; aprovada pelo autor |
 | 28/11/2026 | F4 | Avaliação no Kaggle (Tesla T4), com dataset privado, no lugar do Colab | Colab sem GPU; escolha do autor |
 | 28/11/2026 | F4 | Teste executado uma única vez (commit `1e4b72c`); não repetir | Execução única |
+| 29/11/2026 | F5A | MVP em Streamlit (fase F5A) antes das gravações próprias; vídeo de fumaça e conferência com pessoa real passam para o início da F6; F8 continua depois das gravações | Pedido do autor |
+| 29/11/2026 | F5A | Webcam ao vivo no MVP, sem gravar; o observado só gera correção de defeito (metodologia v1.6) | Ver pessoa real cedo sem virar ajuste; aprovada pelo autor |

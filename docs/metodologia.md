@@ -1,10 +1,12 @@
-# Metodologia do projeto (v1.5)
+# Metodologia do projeto (v1.6)
 
 **Aprovada pelo aluno em 25/11/2026.** v1.1: as duas associações entram no mesmo teste e os
 vídeos de pesquisa ficam locais. v1.2: luvas e calçado exigem os dois lados. v1.3
 (26/11/2026): liberação só com uma única pessoa e detecções repetidas contadas uma vez.
 v1.4 (27/11/2026): por tamanho de objeto são reportados somente revocação e AP.
 v1.5 (27/11/2026): limitação dos fotógrafos presentes no treino e no teste do SH17.
+v1.6 (29/11/2026): câmera ao vivo na demonstração, sem gravar, e regra contra ajuste por
+observação.
 A definir com o orientador: dispensa do Comitê de Ética nas gravações só com o autor e metas
 de liberação indevida e de indeterminados.
 
@@ -169,6 +171,8 @@ falsos negativos. Enquanto não houver dado específico, as classes serão chama
 - Busca de duplicatas (*hash* perceptual) entre treino, desenvolvimento e testes.
 - Gravações separadas por sessão: calibração em um dia, teste em outro.
 - Limiares e N definidos só em desenvolvimento e calibração; teste executado uma vez.
+- O que for observado no aplicativo de demonstração ou na câmera ao vivo só gera correção de
+  defeito; não escolhe modelo, limiares, N nem regiões.
 - As associações A e B são congeladas na calibração e rodam sobre as mesmas gravações de
   teste, o que responde à PQ2 com comparação pareada.
 - Mesmo processamento no treino e na inferência (sem filtro mediano ou equalização).
@@ -234,7 +238,8 @@ indevida em 70 passagens não conformes independentes ainda admite uma taxa de a
 Processamento local, sem reconhecimento facial. Em operação, o sistema não armazena imagens
 por padrão e registra apenas o evento de decisão, em atenção à LGPD. Os vídeos brutos de
 calibração e teste, que mostram somente o autor, são dados de pesquisa mantidos no
-computador dele, fora do repositório.
+computador dele, fora do repositório. Na demonstração, a câmera ao vivo é processada no
+computador local, sem gravar imagens, com somente o autor diante dela.
 
 ### Limitações previstas
 
