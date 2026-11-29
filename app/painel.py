@@ -2,7 +2,8 @@
 
     python -m streamlit run app/painel.py
 
-Não grava imagens: o fluxo registra só eventos, e os quadros exibidos ficam na memória.
+A tela tem três estados: pronto, executando e resultado. O fluxo registra só eventos; os
+quadros exibidos ficam na memória.
 """
 
 import atexit
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 import streamlit as st
 
@@ -20,11 +22,36 @@ configurar_ultralytics()  # antes de qualquer importação do ultralytics
 
 from epi import clp, fluxo, painel
 from epi.associacao import EPIS
-from epi.decisao import BLOQUEADO, INDETERMINADO, LIBERADO
 
 VIDEOS = {".mp4", ".avi", ".mov", ".mkv"}
-SINAIS = {codigo: decisao for decisao, codigo in clp.CODIGOS.items()}
-AVISOS = {None: st.info, LIBERADO: st.success, BLOQUEADO: st.error, INDETERMINADO: st.warning}
+ALTURA_VIDEO = 360  # com os avisos, cabe sem rolagem em 1366 x 768
+
+# Nenhum movimento além do próprio vídeo; o aviso de execução é o texto estático da tela.
+ESTILO = """<style>
+*, *::before, *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+[data-testid="stStatusWidget"] { display: none !important; }
+[data-stale="true"] { opacity: 1 !important; }
+[data-testid="stMainBlockContainer"] { padding-top: 3rem; padding-bottom: 0.5rem; }
+table { font-variant-numeric: tabular-nums; }
+/* O sinal do CLP é o maior texto da tela, legível a alguns passos. */
+[data-testid="stAlertContainer"] h3 { font-size: 2.5rem; line-height: 1.15; padding: 0.15rem 0; }
+[data-testid="stAlertContainer"] p { margin-bottom: 0; }
+</style>"""
+
+SINAL_NA_TELA = {
+    None: (st.info, ":material/pause_circle:", "SEM DECISÃO"),
+    "LIBERADO": (st.success, ":material/check_circle:", "LIBERADO"),
+    "BLOQUEADO": (st.error, ":material/block:", "BLOQUEADO"),
+    "INDETERMINADO": (st.warning, ":material/help:", "INDETERMINADO"),
+    painel.DESCONHECIDO: (st.error, ":material/error:", painel.DESCONHECIDO),
+}
+ESTADOS = {
+    "PRESENTE": ":material/check: Presente",
+    "AUSENTE": ":material/close: **Ausente**",
+    "INCERTO": ":material/question_mark: Incerto",
+}
 
 
 @st.cache_resource
@@ -33,147 +60,225 @@ def recursos():
     return {"trava": threading.Lock()}
 
 
-def garantir_clp(porta):
-    """Usa o CLP simulado que já responde na porta ou inicia um em outro processo."""
+def ler_clp(porta):
     cliente = clp.cliente(porta)
     try:
-        if clp.ler(cliente) is not None:
-            return
-        registro = RAIZ / "runs" / "clp_painel.log"
-        registro.parent.mkdir(exist_ok=True)
-        with registro.open("a", encoding="utf-8") as destino:
-            processo = subprocess.Popen(
-                [sys.executable, "-u", "-m", "epi.clp", "--porta", str(porta)],
-                stdout=destino, stderr=subprocess.STDOUT,
-                env={**os.environ, "PYTHONIOENCODING": "utf-8"},
-            )
-        atexit.register(processo.kill)
-        limite = time.monotonic() + 30
-        while clp.ler(cliente) is None:
-            if processo.poll() is not None or time.monotonic() > limite:
-                raise RuntimeError(f"o CLP simulado não iniciou; veja {registro}")
-            time.sleep(0.2)
+        return clp.ler(cliente)
     finally:
         cliente.close()
 
 
-def mostrar_sinal(registradores):
-    """O que o CLP recebe agora: é o sinal que vale, não a decisão exibida da passagem."""
-    if registradores is None:
-        st.error("CLP sem resposta")
+def garantir_clp(porta):
+    """Usa o CLP simulado que já responde na porta ou inicia um em outro processo."""
+    if ler_clp(porta) is not None:
         return
-    codigo, sequencia, bits = registradores
-    sinal = SINAIS.get(codigo)
-    ausentes = [e for i, e in enumerate(EPIS) if bits >> i & 1]
-    AVISOS.get(sinal, st.error)(
-        f"**Sinal no CLP: {sinal or 'nenhuma decisão'}**  \n"
-        f"Registradores {registradores} · decisão nº {sequencia} · "
-        f"ausentes: {', '.join(ausentes) or '—'}")
+    registro = RAIZ / "runs" / "clp_painel.log"
+    registro.parent.mkdir(exist_ok=True)
+    with registro.open("a", encoding="utf-8") as destino:
+        processo = subprocess.Popen(
+            [sys.executable, "-u", "-m", "epi.clp", "--porta", str(porta)],
+            stdout=destino, stderr=subprocess.STDOUT,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        )
+    atexit.register(processo.kill)
+    limite = time.monotonic() + 30
+    while ler_clp(porta) is None:
+        if processo.poll() is not None or time.monotonic() > limite:
+            raise RuntimeError(f"O CLP simulado não iniciou. Veja o motivo em {registro}.")
+        time.sleep(0.2)
 
 
-def mostrar_quadro(info, config):
-    mostrar_sinal(info["registradores"])
-    situacao, estados = info["situacao"], info["estados"]
-    st.write(f"Passagem — A: **{situacao['A']}** · B: **{situacao['B']}** "
-             f"(ao CLP: {config['associacao_ativa']})")
-    st.table([{"EPI": e, "A": estados["A"][e].value, "B": estados["B"][e].value}
-              for e in config["exigidos"]])
-    st.caption(f"Quadro {info['quadro']} · pessoa inteira na imagem (portão): "
-               f"{'sim' if info['portao'] else 'não'}")
+# --- Ações dos botões ----------------------------------------------------------------------
+
+def pedir_inicio():
+    # Consumido uma única vez: uma nova passada do script nunca reinicia a execução sozinha.
+    st.session_state.pedido = True
+    st.session_state.pop("aviso", None)
+    st.session_state.pop("resultado", None)
 
 
-def mostrar_resumo(resumo):
-    if resumo["falha"]:
-        st.error(f"Execução encerrada por falha: {resumo['falha']}")
-    st.subheader("Eventos de decisão")
-    st.table([{
-        "passagem": d["passagem"], "associação": d["associacao"],
-        "ao CLP": "sim" if d["ativa"] else "não", "decisão": d["decisao"],
-        "motivo": d["motivo"], "ausentes": ", ".join(d["ausentes"]) or "—",
-    } for d in resumo["decisoes"]])
-
-    st.subheader("Medições desta execução (informativas, não são resultado)")
-    latencia = resumo["latencia_clp_ms"]["mediana"]
-    tempos = [d["tempos"]["ate_decisao_s"] for d in resumo["decisoes"]
-              if d["ativa"] and d["tempos"]["fluxo_acompanha_video"]
-              and d["tempos"]["ate_decisao_s"] is not None]
-    a, b, c = st.columns(3)
-    pessoa = resumo["fps_com_pessoa"]
-    a.metric("Quadros/s com pessoa", f"{pessoa:.1f}" if pessoa else "—")
-    b.metric("Latência até o CLP (mediana)", f"{latencia:.2f} ms" if latencia else "—")
-    c.metric("Tempo até a decisão (máximo)",
-             f"{max(tempos):.2f} s" if tempos and resumo["fluxo_acompanha_video"] else "—")
-    if not resumo["fluxo_acompanha_video"]:
-        st.caption("Tempo até a decisão não informado: câmera ao vivo, sem pessoa ou fluxo "
-                   "mais lento que o vídeo.")
-    st.caption(f"Eventos gravados em `{resumo['eventos']}` (sem imagens).")
+def pedir_parada():
+    st.session_state.aviso = ("Execução interrompida. Confira abaixo o sinal no CLP; os eventos "
+                              "até a parada ficaram em `runs/eventos/`.")
 
 
-def principal():
-    st.set_page_config(page_title="Ponto de controle de EPI", layout="wide")
-    if st.get_option("server.address") != "127.0.0.1":
-        st.error("Rode na raiz do repositório: o aplicativo só atende em 127.0.0.1.")
-        st.stop()
+def nova_execucao():
+    st.session_state.pop("resultado", None)
+    st.session_state.pop("aviso", None)
 
-    base = fluxo.carregar_yaml("configs/ponto_de_controle.yaml")
-    st.title("Ponto de controle de EPI — demonstração")
-    st.warning("Parâmetros provisórios e nenhum modelo escolhido. Apoio ao controle de acesso: "
-               "**não é função de segurança certificada**.")
 
-    camera_ok, video = True, None
+# --- Partes da tela ------------------------------------------------------------------------
+
+def barra_lateral(base, travada):
+    """Opções, na ordem em que se decide; travadas durante a execução."""
+    video, camera_ok = None, True
     with st.sidebar:
-        fonte = st.radio("Fonte", [painel.DEMO, painel.ARQUIVO, painel.CAMERA])
+        st.subheader("Entrada")
+        fonte = st.radio(
+            "Fonte", [painel.DEMO, painel.ARQUIVO, painel.CAMERA], key="fonte", disabled=travada,
+            captions=["Vídeo montado, para mostrar o sistema", f"Arquivo em {painel.PASTA_VIDEOS}/",
+                      "Ao vivo, neste computador"])
         if fonte == painel.ARQUIVO:
             arquivos = sorted(p.relative_to(RAIZ).as_posix()
                               for p in (RAIZ / painel.PASTA_VIDEOS).glob("*")
                               if p.suffix.lower() in VIDEOS)
-            video = st.selectbox("Vídeo", arquivos, index=None, placeholder="Escolha")
-            if not arquivos:
-                st.caption(f"Nenhum vídeo em `{painel.PASTA_VIDEOS}/`.")
+            video = st.selectbox("Vídeo", arquivos, index=None, placeholder="Escolha um vídeo",
+                                 key="video", disabled=travada)
         elif fonte == painel.CAMERA:
-            video = int(st.number_input("Índice da câmera", 0, 9, 0))
-            camera_ok = st.checkbox("Somente eu estou diante da câmera. Nada é gravado.")
-            st.caption("O que for observado só gera correção de defeito, nunca ajuste de "
-                       "modelo, limiares, N ou regiões.")
-        detector = st.radio("Detector de EPI", painel.detectores(fonte),
-                            index=0 if fonte == painel.DEMO else None, key=f"detector_{fonte}")
-        exigidos = st.multiselect("EPIs exigidos", EPIS, default=base["exigidos"])
-        ativa = st.radio("Associação enviada ao CLP", fluxo.ASSOCIACOES, horizontal=True,
-                         index=fluxo.ASSOCIACOES.index(base["associacao_ativa"]))
-        with st.expander("Parâmetros (provisórios, só leitura)"):
+            video = int(st.number_input("Índice da câmera", 0, 9, 0, key="camera",
+                                        disabled=travada))
+            camera_ok = st.checkbox("Somente eu estou diante da câmera. Nada é gravado.",
+                                    key="camera_ok", disabled=travada)
+
+        st.subheader("Detector de EPI")
+        opcoes = painel.detectores(fonte)
+        descricoes = {painel.ROTEIRO: "EPIs simulados", "E1": "Treinado no SH17",
+                      "E2": "Treinado na Construction-PPE"}
+        detector = st.radio(
+            "Detector de EPI", opcoes, index=0 if fonte == painel.DEMO else None,
+            key=f"detector_{fonte}", captions=[descricoes[o] for o in opcoes],
+            label_visibility="collapsed", disabled=travada)
+
+        st.subheader("Regra da área")
+        exigidos = st.multiselect("EPIs exigidos", EPIS, default=base["exigidos"],
+                                  format_func=painel.NOMES.get, key="exigidos", disabled=travada,
+                                  placeholder="Escolha os EPIs")
+        ativa = st.radio(
+            "Associação enviada ao CLP", fluxo.ASSOCIACOES, horizontal=True, key="ativa",
+            index=fluxo.ASSOCIACOES.index(base["associacao_ativa"]), disabled=travada,
+            help="A: item dentro da caixa da pessoa. B: item na região do corpo. As duas rodam; "
+                 "só a escolhida vai ao CLP.")
+        with st.expander("Parâmetros provisórios (só leitura)"):
             st.json(base["parametros"])
-        st.caption("Mudar uma opção durante a execução interrompe o vídeo e zera o CLP.")
+    return fonte, video, camera_ok, detector, exigidos, ativa
 
-    if detector == painel.ROTEIRO:
-        st.info("**Detecção de EPI simulada** por roteiro; pessoa e pose vêm dos modelos.")
 
-    pronto = bool(detector and exigidos and camera_ok
-                  and (fonte == painel.DEMO or video is not None))
-    esquerda, direita = st.columns(2)
-    iniciar = esquerda.button("Iniciar", type="primary", disabled=not pronto, width="stretch")
-    direita.button("Parar", width="stretch")  # qualquer clique interrompe a execução em curso
+def botoes(rodando, tem_resultado, falta):
+    principal_, parar, _ = st.columns([1, 1, 2])
+    if tem_resultado and not rodando:
+        principal_.button("Nova execução", key="nova", type="primary", on_click=nova_execucao,
+                          icon=":material/replay:", width="stretch")
+    else:
+        principal_.button("Iniciar", key="iniciar", type="primary", on_click=pedir_inicio,
+                          disabled=rodando or bool(falta), icon=":material/play_arrow:",
+                          width="stretch")
+    parar.button("Parar (zera o CLP)", key="parar", on_click=pedir_parada, disabled=not rodando,
+                 icon=":material/stop:", width="stretch")
+    if falta and not rodando and not tem_resultado:
+        st.caption(f":material/info: Para iniciar, falta {'; '.join(falta)}.")
 
-    if iniciar:
-        rodar(painel.montar_config(base, fonte, detector, exigidos, ativa), fonte, video)
+
+def mostrar_sinal(registradores, titulo="Sinal no CLP agora"):
+    """O que o CLP recebe: é o sinal que vale, não a decisão exibida da passagem."""
+    if registradores is None:
+        st.error("**CLP sem resposta.** Nenhum sinal chega à automação. Pare a execução e "
+                 "veja `runs/clp_painel.log`.", icon=":material/link_off:")
         return
-    cliente = clp.cliente(base["clp"]["porta"])
-    registradores = clp.ler(cliente)
-    cliente.close()
-    if registradores is not None:
-        mostrar_sinal(registradores)
+    codigo, sequencia, bits = registradores
+    caixa, icone, texto = SINAL_NA_TELA[painel.sinal(codigo)]
+    ausentes = [painel.NOMES[e] for i, e in enumerate(EPIS) if bits >> i & 1]
+    caixa(f"{titulo}\n### {texto}\n"
+          f"Ausentes: {', '.join(ausentes) or '—'} · decisão nº {sequencia} · "
+          f"registradores {registradores}", icon=icone)
 
+
+def mostrar_passagem(info, config):
+    mostrar_sinal(info["registradores"])
+    ativa = config["associacao_ativa"]
+    titulos = [f"{a} (vai ao CLP)" if a == ativa else a for a in fluxo.ASSOCIACOES]
+    linhas = [f"| Na passagem | {titulos[0]} | {titulos[1]} |", "|---|---|---|",
+              "| **Decisão** | " + " | ".join(
+                  f"**{info['situacao'][a]}**" for a in fluxo.ASSOCIACOES) + " |"]
+    for epi in config["exigidos"]:
+        linhas.append(f"| {painel.NOMES[epi]} | " + " | ".join(
+            ESTADOS[info["estados"][a][epi].value] for a in fluxo.ASSOCIACOES) + " |")
+    st.markdown("\n".join(linhas))
+    st.caption("Pessoa inteira na imagem: " + ("**sim**" if info["portao"] else "**não**")
+               + ". Só esses quadros entram na votação.")
+
+
+def mostrar_pronto(base, fonte):
+    esquerda, direita = st.columns(2)
+    with esquerda.container(border=True):
+        st.markdown("**O vídeo aparece aqui.**")
+        if fonte == painel.DEMO:
+            st.markdown("A demonstração monta um vídeo curto com quatro passagens de uma pessoa. "
+                        "Com o **roteiro**, os EPIs são simulados e aparecem as três decisões.")
+        elif fonte == painel.ARQUIVO:
+            st.markdown(
+                f"Coloque o vídeo de fumaça em `{painel.PASTA_VIDEOS}/`: cerca de 1 minuto, só "
+                "o autor, câmera fixa e corpo inteiro, entrando, parando e saindo.")
+        else:
+            st.markdown(
+                "Fique sozinho diante da câmera, **com o corpo inteiro visível**: só esses "
+                "quadros entram na votação. O que você observar serve para corrigir defeitos, "
+                "nunca para ajustar modelo, limiares, N ou regiões.")
+    with direita:
+        registradores = ler_clp(base["clp"]["porta"])
+        if registradores is None:
+            st.info("O CLP simulado inicia junto com a primeira execução.",
+                    icon=":material/settings_ethernet:")
+        else:
+            # Leitura única: esta tela não se atualiza sozinha.
+            mostrar_sinal(registradores, "Sinal no CLP quando esta tela foi atualizada")
+
+
+def mostrar_resultado(resultado):
+    resumo = resultado["resumo"]
+    descricao = (f"**Última execução:** {resultado['fonte']} · {resultado['detector']} · "
+                 f"associação {resultado['ativa']} no CLP")
+    if resultado["detector"] == painel.ROTEIRO:
+        descricao += " · :material/science: **detecção de EPI simulada**"
+    st.markdown(descricao)
+    if resumo["falha"]:
+        st.error(f"**Execução encerrada por falha**, sem liberar: {resumo['falha']}",
+                 icon=":material/error:")
+    decisoes, medicoes = st.tabs(["Decisões por passagem", "Medições"])
+    with decisoes:
+        if resumo["decisoes"]:
+            st.table(painel.por_passagem(resumo["decisoes"]))
+        else:
+            st.info("Nenhuma passagem foi aberta: não houve uma pessoa detectada por quadros "
+                    "seguidos suficientes.", icon=":material/person_off:")
+    with medicoes:
+        pessoa = resumo["fps_com_pessoa"]
+        latencia = resumo["latencia_clp_ms"]["mediana"]
+        acompanha = resumo["fluxo_acompanha_video"]
+        tempos = [d["tempos"]["ate_decisao_s"] for d in resumo["decisoes"]
+                  if d["ativa"] and d["tempos"]["fluxo_acompanha_video"]
+                  and d["tempos"]["ate_decisao_s"] is not None]
+        st.table([
+            {"Medida": "Quadros por segundo com pessoa",
+             "Valor": f"{pessoa:.1f}" if pessoa else "—"},
+            {"Medida": "Latência até o CLP (mediana)",
+             "Valor": f"{latencia:.2f} ms" if latencia is not None else "—"},
+            {"Medida": "Tempo até a decisão (máximo)",
+             "Valor": f"{max(tempos):.2f} s" if tempos and acompanha else "—"},
+        ])
+        nota = "Medições desta execução, informativas; não são resultado da pesquisa."
+        if not acompanha:
+            nota += (" Tempo até a decisão não informado: câmera ao vivo, sem pessoa ou fluxo "
+                     "mais lento que o vídeo.")
+        eventos = Path(resumo["eventos"])
+        if eventos.is_relative_to(RAIZ):
+            eventos = eventos.relative_to(RAIZ)
+        st.caption(f"{nota} Eventos gravados em `{eventos.as_posix()}` (sem imagens).")
+    mostrar_sinal(resumo["registradores_finais"], "Sinal no CLP ao encerrar (o fluxo zera a saída)")
+
+
+# --- Execução ------------------------------------------------------------------------------
 
 def rodar(config, fonte, video):
+    """Executa o fluxo desenhando cada quadro; erros de preparo viram `RuntimeError`."""
     pesos = [config["modelos"]["detector"], config["modelos"]["pose"]]
     faltam = [p for p in pesos if not (RAIZ / p).is_file()]
     if faltam:  # sem o arquivo, o Ultralytics tentaria baixá-lo
-        st.error(f"Pesos ausentes: {', '.join(faltam)}")
-        return
+        raise RuntimeError(f"Pesos ausentes: {', '.join(faltam)}. Copie os arquivos para "
+                           "`runs/pesos/` e inicie de novo.")
 
     trava = recursos()["trava"]
     if not trava.acquire(blocking=False):
-        st.error("Já há uma execução em andamento neste servidor.")
-        return
+        raise RuntimeError("Já há uma execução em andamento em outra aba. Pare-a antes.")
     try:
         garantir_clp(config["clp"]["porta"])
         if fonte == painel.DEMO:
@@ -182,27 +287,72 @@ def rodar(config, fonte, video):
             video = "runs/f5a/demonstracao.mp4"
             fluxo.montar_video(fluxo.carregar_yaml(painel.ARQUIVO_ROTEIRO), ASSETS / "bus.jpg",
                                RAIZ / video)
-        imagem, lado = st.columns([3, 2])
-        tela, estado = imagem.empty(), lado.empty()
-        fim = st.empty()  # criado já: apaga o resumo da execução anterior
-        estado.info("Carregando os modelos…")
-        anterior = [time.perf_counter()]
+        imagem, lado = st.columns(2)
+        with imagem:
+            tela = st.empty()
+            aviso = ":material/videocam: **Executando.** Use *Parar* antes de fechar."
+            if config["modelos"]["roteiro"]:
+                aviso += "  \n:material/science: **Detecção de EPI simulada** por roteiro."
+            st.markdown(aviso)
+        estado = lado.empty()
+        estado.info("Carregando os modelos…", icon=":material/hourglass_empty:")
+        anterior, desenhado = [time.perf_counter()], [None]
 
         def ao_quadro(info):
             if info["fps_video"] > 0:  # arquivo: não exibir mais rápido que o vídeo
                 time.sleep(max(0.0, anterior[0] + 1 / info["fps_video"] - time.perf_counter()))
             anterior[0] = time.perf_counter()
-            tela.image(info["tela"], channels="BGR", output_format="JPEG", width=480)
-            with estado.container():
-                mostrar_quadro(info, config)
+            altura, largura = info["tela"].shape[:2]
+            tela.image(info["tela"], channels="BGR", output_format="JPEG",
+                       width=min(540, round(ALTURA_VIDEO * largura / altura)))
+            # O painel só é redesenhado quando muda: menos trabalho e nada piscando.
+            agora = (info["registradores"], info["situacao"], info["estados"], info["portao"])
+            if agora != desenhado[0]:
+                desenhado[0] = agora
+                with estado.container():
+                    mostrar_passagem(info, config)
 
-        resumo = fluxo.executar(video, config, ao_quadro=ao_quadro)
-        with estado.container():
-            mostrar_sinal(resumo["registradores_finais"])
-        with fim.container():
-            mostrar_resumo(resumo)
+        return fluxo.executar(video, config, ao_quadro=ao_quadro)
     finally:
         trava.release()
+
+
+def principal():
+    # Sem `page_icon` de ícone: o Streamlit o buscaria num servidor externo.
+    st.set_page_config(page_title="Ponto de controle de EPI", layout="wide")
+    st.html(ESTILO)
+    if st.get_option("server.address") != "127.0.0.1":
+        st.error("Rode na raiz do repositório: o aplicativo só atende em 127.0.0.1.")
+        st.stop()
+
+    base = fluxo.carregar_yaml("configs/ponto_de_controle.yaml")
+    st.title("Ponto de controle de EPI")
+    st.markdown(":material/warning: **Parâmetros provisórios**, sem modelo escolhido. Apoio ao "
+                "acesso: **não é função de segurança certificada**.")
+
+    rodando = st.session_state.pop("pedido", False)
+    fonte, video, camera_ok, detector, exigidos, ativa = barra_lateral(base, rodando)
+    falta = painel.faltando(fonte, detector, exigidos, video, camera_ok)
+    rodando = rodando and not falta
+    resultado = st.session_state.get("resultado")
+    botoes(rodando, resultado is not None, falta)
+
+    if rodando:
+        config = painel.montar_config(base, fonte, detector, exigidos, ativa)
+        try:
+            resumo = rodar(config, fonte, video)
+            st.session_state.resultado = {"resumo": resumo, "fonte": fonte, "detector": detector,
+                                          "ativa": ativa}
+        except (RuntimeError, OSError) as erro:
+            st.session_state.aviso = str(erro)
+        st.rerun()  # volta com as opções liberadas
+
+    if "aviso" in st.session_state:
+        st.warning(st.session_state.aviso, icon=":material/info:")
+    if resultado is not None:
+        mostrar_resultado(resultado)
+    else:
+        mostrar_pronto(base, fonte)
 
 
 principal()

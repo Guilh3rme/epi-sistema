@@ -8,6 +8,45 @@ ARQUIVO_ROTEIRO = "configs/roteiro_demo.yaml"
 PESOS = {"E1": "runs/pesos/e1_yolo26n_s0.pt", "E2": "runs/pesos/e2_yolo26n_s0.pt"}
 
 
+NOMES = {"capacete": "Capacete", "oculos": "Óculos", "luvas": "Luvas", "calcado": "Calçado",
+         "colete": "Colete"}
+DESCONHECIDO = "CÓDIGO DESCONHECIDO"
+_SINAIS = {0: None, 1: "LIBERADO", 2: "BLOQUEADO", 3: "INDETERMINADO"}  # ver clp.CODIGOS
+
+
+def sinal(codigo):
+    """Decisão no registrador 0 do CLP; só o código 1 é liberação."""
+    return _SINAIS.get(codigo, DESCONHECIDO)
+
+
+def faltando(fonte, detector, exigidos, video, camera_confirmada) -> list[str]:
+    """O que ainda impede iniciar, em frases para a tela."""
+    falta = []
+    if fonte == ARQUIVO and video is None:
+        falta.append("escolher um vídeo")
+    if fonte == CAMERA and not camera_confirmada:
+        falta.append("confirmar que só você está diante da câmera")
+    if detector not in detectores(fonte):
+        falta.append("escolher o detector de EPI")
+    if not exigidos:
+        falta.append("escolher ao menos um EPI exigido")
+    return falta
+
+
+def por_passagem(decisoes) -> list[dict]:
+    """Uma linha por passagem: decisões de A e B, e motivo e ausentes da que vai ao CLP."""
+    linhas = {}
+    for d in decisoes:
+        linha = linhas.setdefault(d["passagem"], {
+            "Passagem": d["passagem"], "A": "—", "B": "—", "Motivo (CLP)": "—",
+            "Ausentes (CLP)": "—"})
+        linha[d["associacao"]] = d["decisao"]
+        if d["ativa"]:
+            linha["Motivo (CLP)"] = d["motivo"].replace("_", " ").replace("epi ", "EPI ")
+            linha["Ausentes (CLP)"] = ", ".join(NOMES[e] for e in d["ausentes"]) or "—"
+    return list(linhas.values())
+
+
 def detectores(fonte) -> list[str]:
     # O roteiro inventa os EPIs: só vale na demonstração, nunca sobre uma pessoa real.
     return [ROTEIRO, *PESOS] if fonte == DEMO else list(PESOS)

@@ -81,19 +81,27 @@ incluída com a regra acima; F5 encerrada; telas acima suficientes; F8 depois da
 Fase não encerrada.
 
 **Andamento (29/11/2026),** conferido pelo assistente no navegador local (RTX 4060 Ti):
-- Passos 1 a 3 feitos; 126 testes passam.
+- Passos 1 a 3 feitos; 129 testes passam.
+- **Streamlit mantido** pelo autor em 29/11/2026, após comparação com outras opções.
+- **Interface revista** a pedido do autor: três estados (pronto, executando e resultado), uma
+  ação principal por vez, opções travadas durante a execução, sinal do CLP em destaque, tema
+  claro com cor de ação neutra e **sem animações**. Cada execução só começa pelo botão.
+  Mudar uma opção não interrompe mais a execução, pois as opções ficam travadas: para-se com
+  "Parar" ou fechando a aba.
+- Conferido numa área de 1366 x 657: a execução cabe com 15 pontos de rolagem, e as telas
+  pronta e de resultado, sem rolagem. Requisições do navegador só para `127.0.0.1`.
+- Uma segunda aba é recusada enquanto há execução.
 - Demonstração roteirizada: as três decisões, iguais às esperadas no roteiro.
 - E1 e E2 rodam; sobre o vídeo montado só deram `BLOQUEADO`, como na F5.
 - Fonte de vídeo conferida com uma cópia temporária do vídeo montado. **Mudança em relação ao
   detalhamento:** o aplicativo lista só `data/fumaca/`, e não todo `data/`, para nunca abrir
   gravações de calibração ou de teste, que são processadas nas condições da F6.
-- "Parar", mudança de opção e fechamento da aba durante a execução encerram o fluxo e zeram o
-  CLP (conferido nos eventos).
+- "Parar" e fechamento da aba durante a execução encerram o fluxo e zeram o CLP (conferido nos
+  eventos).
 - O fluxo não grava imagens. O aplicativo só monta o vídeo sintético da demonstração, a
   partir do `bus.jpg`, em `runs/f5a/` (fora do git). Escutas só em `127.0.0.1`.
-- Com o aplicativo, o fluxo ficou em 25 a 27 quadros/s com pessoa, abaixo dos 30 do vídeo,
-  e por isso o tempo até a decisão não é exibido. Sem interface, no mesmo computador e com
-  E1 (três rodadas, CLP simulado), o fluxo ficou em 30,5 a 31,3 quadros/s, inclusive
-  codificando cada quadro em JPEG. A queda aparece com o servidor do Streamlit e o navegador
-  ativos; não foi separado qual dos dois pesa.
+- Velocidade com pessoa, vídeo de 30 quadros/s: a primeira versão da tela ficou em 25 a
+  27; a revista, que só redesenha o painel quando ele muda, deu 29,6 e 30,6 em duas execuções
+  com E1. Sem interface: 30,5 a 31,3. A folga é mínima, e o tempo até a decisão só é exibido
+  quando o fluxo acompanha o vídeo.
 - **Webcam não conferida:** falta o autor abrir e informar defeitos (passo 4).
