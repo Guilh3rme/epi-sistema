@@ -5,6 +5,7 @@ import pytest
 
 from epi.associacao import (
     EPIS, Deteccao, Estado, associar_a, associar_b, no_portao, regioes, selecionar_pessoa,
+    situacao_pessoa,
 )
 
 P, A, I = Estado.PRESENTE, Estado.AUSENTE, Estado.INCERTO
@@ -193,6 +194,22 @@ def test_pontos_exigidos_por_regiao(invisiveis, epi):
 )
 def test_portao(caixa, passa):
     assert no_portao([Deteccao("pessoa", 0.9, caixa)], FORMA, PAR) is passa
+
+
+@pytest.mark.parametrize(
+    "caixas, conf, esperado",
+    [
+        ([], 0.9, "sem_pessoa"),
+        ([(80, 40, 320, 580)] * 2, 0.9, "varias_pessoas"),
+        ([(80, 40, 320, 580)], 0.9, "ok"),
+        ([(80, 40, 320, 580)], 0.3, "pouco_nitida"),
+        ([(80, 300, 320, 580)], 0.9, "pequena"),
+        ([(80, 40, 320, 600)], 0.9, "cortada"),
+    ],
+)
+def test_situacao_pessoa(caixas, conf, esperado):
+    dets = [Deteccao("pessoa", conf, c) for c in caixas]
+    assert situacao_pessoa(dets, FORMA, PAR) == esperado
 
 
 def test_portao_sem_pessoa():

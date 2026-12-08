@@ -6,6 +6,7 @@ O fluxo não grava imagens: só eventos em JSONL. `montar_video` gera o vídeo d
 import json
 import sys
 import time
+from collections import Counter
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,6 +19,7 @@ from epi import clp
 from epi.ambiente import RAIZ, configurar_ultralytics, registrar
 from epi.associacao import (
     EPIS, Deteccao, associar_a, associar_b, no_portao, regioes, selecionar_pessoa,
+    situacao_pessoa,
 )
 from epi.decisao import FIM_VIDEO, LIBERADO, Passagem
 from epi.deteccao import detectar, detector_roteirizado, estimar_pose
@@ -125,21 +127,57 @@ class _Saida:
             self.cliente.close()
 
 
-def desenhar(quadro, dets, areas, linhas):
-    """Cópia do quadro com detecções (verde), regiões de B (amarelo) e texto."""
+# Texto sem acentos: as fontes do OpenCV só têm ASCII.
+AVISOS = {"ok": "PESSOA OK", "varias_pessoas": "SO UMA PESSOA", "pequena": "APROXIME-SE",
+          "cortada": "CORPO CORTADO", "pouco_nitida": "POUCO NITIDA"}
+VERDE, LARANJA, AMARELO, CINZA = (60, 160, 40), (0, 120, 235), (0, 200, 235), (190, 190, 190)
+
+
+def _caixa(tela, caixa, cor, texto, k, na_base=False):
+    """Caixa com contorno e rótulo em tarja, em escala `k` para ler na tela reduzida."""
+    x1, y1, x2, y2 = map(int, caixa)
+    cv2.rectangle(tela, (x1, y1), (x2, y2), cor, max(1, round(2 * k)))
+    if not texto:
+        return
+    escala, traco = 0.45 * k, max(1, round(k))
+    (largura, altura), base = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, escala, traco)
+    alto = altura + base + traco
+    x = max(0, min(x1, tela.shape[1] - largura - traco))
+    y = y1 - alto if y1 >= alto else max(0, y1)  # sem espaço acima, a tarja vai para dentro
+    if na_base:  # o aviso da pessoa não disputa espaço com os rótulos da cabeça
+        y = min(y2, tela.shape[0]) - alto
+    cv2.rectangle(tela, (x, y), (x + largura + traco, y + alto), cor, -1)
+    cor_texto = (0, 0, 0) if cor in (AMARELO, CINZA) else (255, 255, 255)
+    cv2.putText(tela, texto, (x, y + altura + traco), cv2.FONT_HERSHEY_SIMPLEX, escala,
+                cor_texto, traco, cv2.LINE_AA)
+
+
+def desenhar(quadro, dets, areas, linhas, par):
+    """Cópia do quadro com pessoa, EPIs, regiões de B e texto.
+
+    Pessoa: verde se o quadro serve para a votação, laranja com o motivo se não. EPI: verde a
+    partir de `conf_ok`, amarelo abaixo (incerto). Regiões de B: cinza, sem rótulo.
+    """
     tela = quadro.copy()
-    for d in dets:
-        x1, y1, x2, y2 = map(int, d.caixa)
-        cv2.rectangle(tela, (x1, y1), (x2, y2), (0, 255, 0), 1)
-        cv2.putText(tela, f"{d.classe} {d.conf:.2f}", (x1, y1 - 2), 0, 0.35, (0, 255, 0))
-    for epi, lados in areas.items():
+    k = max(1.0, tela.shape[1] / 540)  # o aplicativo exibe com até 540 pontos de largura
+    for lados in areas.values():
         for caixa in filter(None, lados):
-            x1, y1, x2, y2 = map(int, caixa)
-            cv2.rectangle(tela, (x1, y1), (x2, y2), (0, 255, 255), 1)
-            cv2.putText(tela, epi, (x1, y2 + 10), 0, 0.35, (0, 255, 255))
+            _caixa(tela, caixa, CINZA, "", k / 2)
+    situacao = situacao_pessoa(dets, tela.shape, par)
+    for d in sorted(dets, key=lambda d: d.classe != "pessoa"):  # EPIs por cima da pessoa
+        if d.conf < par["conf_min"]:
+            continue
+        if d.classe == "pessoa":
+            cor = VERDE if situacao == "ok" else LARANJA
+            _caixa(tela, d.caixa, cor, AVISOS[situacao], k, na_base=True)
+        else:
+            cor = VERDE if d.conf >= par["conf_ok"] else AMARELO
+            _caixa(tela, d.caixa, cor, f"{d.classe} {d.conf:.0%}", k)
     for i, linha in enumerate(linhas):
-        cv2.putText(tela, linha, (5, 15 + 15 * i), 0, 0.4, (0, 0, 0), 3)
-        cv2.putText(tela, linha, (5, 15 + 15 * i), 0, 0.4, (255, 255, 255), 1)
+        origem, escala = (round(5 * k), round(18 * k * (i + 1))), 0.45 * k
+        for cor, traco in (((0, 0, 0), 3), ((255, 255, 255), 1)):
+            cv2.putText(tela, linha, origem, cv2.FONT_HERSHEY_SIMPLEX, escala, cor,
+                        max(1, round(traco * k)), cv2.LINE_AA)
     return tela
 
 
@@ -183,6 +221,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
     custo = dict.fromkeys(ASSOCIACOES, 0.0)
     situacao = {a: "aguardando" for a in ASSOCIACOES}
     indice, fps_video, inicio, exibicao = 0, 0.0, None, 0.0
+    quadros_por_situacao = Counter()
     iteracoes = []  # segundos por quadro com pessoa: leitura até CLP e registro
 
     def fps_laco():
@@ -287,6 +326,8 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
                 for a in ASSOCIACOES:
                     custos[a].append(custo[a] * 1000)
             passou = no_portao(dets, quadro.shape, par)
+            da_pessoa = situacao_pessoa(dets, quadro.shape, par)
+            quadros_por_situacao[da_pessoa] += 1
             varias = sum(d.classe == "pessoa" and d.conf >= par["conf_min"] for d in dets) > 1
             for a in ASSOCIACOES:
                 processar(a, passagens[a].atualizar(
@@ -308,7 +349,8 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
                 parar = False
                 if ao_quadro:
                     parar = ao_quadro({
-                        "quadro": indice, "tela": desenhar(quadro, dets, areas, []),
+                        "quadro": indice, "tela": desenhar(quadro, dets, areas, [], par),
+                        "pessoa": da_pessoa,
                         "situacao": dict(situacao), "estados": estados, "portao": passou,
                         "registradores": registradores, "decisoes": list(decisoes),
                         "fps_video": fps_video,
@@ -318,7 +360,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
                               for a in ASSOCIACOES]
                     linhas.append(f"CLP: {registradores}  portao: {'sim' if passou else 'nao'}")
                     cv2.imshow("ponto de controle (q encerra)",
-                               desenhar(quadro, dets, areas, linhas))
+                               desenhar(quadro, dets, areas, linhas, par))
                     resto = 1 / fps_video - (time.perf_counter() - t0) if fps_video > 0 else 0
                     tecla = cv2.waitKey(max(1, int(resto * 1000)))
                     parar = parar or tecla & 0xFF == ord("q")
@@ -337,6 +379,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
         try:
             for a in ASSOCIACOES:
                 processar(a, passagens[a].encerrar(motivo))
+            registrar_evento(tipo="quadros", por_situacao=dict(quadros_por_situacao))
         finally:
             registradores = saida.encerrar()
             if captura is not None:
@@ -351,6 +394,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
         "associacao_ativa": ativa,
         "decisoes": decisoes,
         "quadros": indice,
+        "quadros_por_situacao": dict(quadros_por_situacao),
         "fps_video": fps_video,
         "fps_laco": fps,
         "fps_com_pessoa": 1 / mean(iteracoes) if iteracoes else None,

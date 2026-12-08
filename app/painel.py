@@ -193,8 +193,8 @@ def mostrar_passagem(info, config):
         linhas.append(f"| {painel.NOMES[epi]} | " + " | ".join(
             ESTADOS[info["estados"][a][epi].value] for a in fluxo.ASSOCIACOES) + " |")
     st.markdown("\n".join(linhas))
-    st.caption("Pessoa inteira na imagem: " + ("**sim**" if info["portao"] else "**não**")
-               + ". Só esses quadros entram na votação.")
+    st.caption(f"Pessoa: **{painel.SITUACOES[info['pessoa']]}**. Só quadros com uma pessoa "
+               "inteira e nítida confirmam EPIs.")
 
 
 def mostrar_pronto(base, fonte):
@@ -306,7 +306,7 @@ def rodar(config, fonte, video):
             tela.image(info["tela"], channels="BGR", output_format="JPEG",
                        width=min(540, round(ALTURA_VIDEO * largura / altura)))
             # O painel só é redesenhado quando muda: menos trabalho e nada piscando.
-            agora = (info["registradores"], info["situacao"], info["estados"], info["portao"])
+            agora = (info["registradores"], info["situacao"], info["estados"], info["pessoa"])
             if agora != desenhado[0]:
                 desenhado[0] = agora
                 with estado.container():

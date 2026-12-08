@@ -11,6 +11,11 @@ PESOS = {"E1": "runs/pesos/e1_yolo26n_s0.pt", "E2": "runs/pesos/e2_yolo26n_s0.pt
 NOMES = {"capacete": "Capacete", "oculos": "Óculos", "luvas": "Luvas", "calcado": "Calçado",
          "colete": "Colete"}
 DESCONHECIDO = "CÓDIGO DESCONHECIDO"
+SITUACOES = {"ok": "inteira na imagem", "sem_pessoa": "não detectada",
+             "varias_pessoas": "há mais de uma no quadro",
+             "pequena": "pequena demais, aproxime-se",
+             "cortada": "cortada na borda, afaste-se ou centralize",
+             "pouco_nitida": "pouco nítida, melhore a luz"}
 _SINAIS = {0: None, 1: "LIBERADO", 2: "BLOQUEADO", 3: "INDETERMINADO"}  # ver clp.CODIGOS
 
 

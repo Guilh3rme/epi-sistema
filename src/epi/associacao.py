@@ -43,6 +43,20 @@ def selecionar_pessoa(dets, par):
     return bool(pessoas), pessoas[0] if unica else None
 
 
+def situacao_pessoa(dets, forma, par) -> str:
+    """Por que o quadro não serve para a votação, para a tela e o registro; "ok" se serve."""
+    pessoas = _pessoas(dets, par)
+    if len(pessoas) != 1:
+        return "varias_pessoas" if pessoas else "sem_pessoa"
+    if not no_portao(dets, forma, par):
+        altura, largura = forma[:2]
+        mx, my = par["margem_borda"] * largura, par["margem_borda"] * altura
+        x1, y1, x2, y2 = pessoas[0].caixa
+        dentro = x1 >= mx and y1 >= my and x2 <= largura - mx and y2 <= altura - my
+        return "pequena" if dentro else "cortada"
+    return "ok" if pessoas[0].conf >= par["conf_ok"] else "pouco_nitida"
+
+
 def no_portao(dets, forma, par) -> bool:
     """Portão de entrada: caixa de pessoa inteira no quadro, afastada das bordas e alta.
 
