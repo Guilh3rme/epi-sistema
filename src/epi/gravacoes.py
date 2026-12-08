@@ -1,10 +1,13 @@
 """Gravações da F6: roteiro sorteado, processamento em lote e matriz de decisão.
 
     python -m epi.gravacoes roteiro
+    python -m epi.gravacoes conferir calibracao
     python -m epi.gravacoes processar calibracao --detector E1 --nome e1_base
+    python -m epi.gravacoes processar teste
 
-Cada vídeo é uma passagem, em `data/gravacoes/<conjunto>/<id>.<extensão>`, fora do git. A
-situação real vem do roteiro e é conferida pelo autor antes de processar.
+Cada vídeo é uma passagem, em `data/gravacoes/<conjunto>/<id>.<extensão>`, fora do git.
+`conferir` grava ali `conferencia.csv`: o autor assiste a cada vídeo, corrige a situação se
+preciso e escreve `sim` em `conferido`, antes de ver qualquer saída do sistema.
 """
 
 import argparse
@@ -23,6 +26,9 @@ from epi.associacao import EPIS
 from epi.decisao import BLOQUEADO, INDETERMINADO, LIBERADO
 
 ROTEIRO = "configs/gravacoes/roteiro.csv"
+CONGELADA = "configs/gravacoes/congelada.yaml"  # escrita na calibração e publicada antes do teste
+CONFERENCIA = ("id", "arquivo", "sha256", "quadros", "fps", "situacao", "conferido", "regravada",
+               "luz_medida", "distancia_medida", "observacao")
 VIDEOS = "data/gravacoes"
 SEMENTE = 2026
 CAMPOS = ("id", "conjunto", "cenario", "epi", "luz", "distancia", "situacao", "observacao")
@@ -87,39 +93,104 @@ def matriz(linhas) -> dict:
             "indeterminados_nao_conformes": taxa(celulas["NI"], nao)}
 
 
-def processar(passagens, pasta, destino, executar) -> dict:
-    """Roda `executar(video)` em cada passagem e grava a matriz; para na primeira falha.
+def _arquivo(pasta, identificador) -> Path:
+    achados = list(Path(pasta).glob(f"{identificador}.*"))
+    if len(achados) != 1:
+        raise FileNotFoundError(f"{identificador}: esperado um vídeo em {pasta}, há {len(achados)}.")
+    return achados[0]
 
-    Confere todos os arquivos antes de começar, para não deixar um teste pela metade.
+
+def _sha(arquivo) -> str:
+    return hashlib.sha256(arquivo.read_bytes()).hexdigest()
+
+
+def _ler_csv(caminho) -> list[dict]:
+    with Path(caminho).open(encoding="utf-8-sig") as entrada:  # o Excel grava com BOM
+        return list(csv.DictReader(entrada))
+
+
+def _gravar_csv(caminho, campos, linhas):
+    with Path(caminho).open("w", newline="", encoding="utf-8") as saida:
+        escritor = csv.DictWriter(saida, fieldnames=campos, extrasaction="ignore")
+        escritor.writeheader()
+        escritor.writerows(linhas)
+
+
+def decodificar(arquivo) -> tuple[int, float]:
+    """(quadros, fps), lendo o vídeo inteiro; recusa o que o fluxo não leria até o fim."""
+    import cv2
+
+    captura = cv2.VideoCapture(str(arquivo))
+    total, fps = int(captura.get(cv2.CAP_PROP_FRAME_COUNT)), captura.get(cv2.CAP_PROP_FPS)
+    quadros = 0
+    while captura.read()[0]:
+        quadros += 1
+    captura.release()
+    if not quadros or quadros < total:
+        raise OSError(f"{arquivo.name}: leitura interrompida no quadro {quadros} de {total}.")
+    return quadros, fps
+
+
+def conferir(passagens, pasta, ler=decodificar) -> Path:
+    """Cria ou atualiza `conferencia.csv`, preservando o que o autor anotou.
+
+    Vídeo trocado perde o `sim` e precisa ser conferido de novo.
+    """
+    destino = Path(pasta) / "conferencia.csv"
+    antes = {x["id"]: x for x in _ler_csv(destino)} if destino.is_file() else {}
+    linhas = []
+    for p in passagens:
+        arquivo = _arquivo(pasta, p["id"])
+        quadros, fps = ler(arquivo)
+        velha = antes.get(p["id"], {})
+        linha = {"situacao": p["situacao"], **velha, "id": p["id"], "arquivo": arquivo.name,
+                 "sha256": _sha(arquivo), "quadros": quadros, "fps": round(fps, 2)}
+        if velha and velha["sha256"] != linha["sha256"]:
+            linha["conferido"] = ""
+        linhas.append(linha)
+    _gravar_csv(destino, CONFERENCIA, linhas)
+    return destino
+
+
+def processar(passagens, pasta, destino, executar, teste=False) -> dict:
+    """Roda `executar(video)` em cada passagem conferida e grava a matriz.
+
+    Nada roda se faltar conferência ou se um vídeo tiver mudado. Uma falha na calibração
+    interrompe; no teste, que não se repete, o arquivo conta `INDETERMINADO` e fica anotado.
     """
     destino = Path(destino)
     if destino.exists():
         raise FileExistsError(f"{destino} já existe: o resultado não é sobrescrito.")
-    arquivos = {}
+    conferencia = Path(pasta) / "conferencia.csv"
+    if not conferencia.is_file():
+        raise FileNotFoundError(f"Sem {conferencia}: rode `conferir` antes.")
+    conferidas = {x["id"]: x for x in _ler_csv(conferencia)}
+    prontas = []
     for p in passagens:
-        achados = list(Path(pasta).glob(f"{p['id']}.*"))
-        if len(achados) != 1:
-            raise FileNotFoundError(f"{p['id']}: esperado um vídeo em {pasta}, há {len(achados)}.")
-        arquivos[p["id"]] = achados[0]
+        arquivo = _arquivo(pasta, p["id"])
+        c = conferidas.get(p["id"], {})
+        if c.get("conferido", "").strip().lower() != "sim":
+            raise ValueError(f"{p['id']}: não conferido em {conferencia.name}.")
+        if c["situacao"] not in ("conforme", "nao_conforme"):
+            raise ValueError(f"{p['id']}: situação {c['situacao']!r} inválida.")
+        if c["sha256"] != _sha(arquivo):
+            raise ValueError(f"{p['id']}: o vídeo mudou depois da conferência.")
+        prontas.append(({**p, "situacao": c["situacao"]}, arquivo, c["sha256"]))
 
     linhas = []
-    for p in passagens:
-        arquivo = arquivos[p["id"]]
+    for p, arquivo, sha in prontas:
         resumo = executar(arquivo)
-        if resumo["falha"]:
+        if resumo["falha"] and not teste:
             raise RuntimeError(f"{p['id']}: {resumo['falha']}")
-        sha = hashlib.sha256(arquivo.read_bytes()).hexdigest()
         for associacao in ("A", "B"):
-            deste = [r["decisao"] for r in resumo["resultados"] if r["associacao"] == associacao]
+            deste = [] if resumo["falha"] else [
+                r["decisao"] for r in resumo["resultados"] if r["associacao"] == associacao]
             linhas.append({**p, "associacao": associacao, "passagens": len(deste),
                            "resultado": combinar(deste, p["situacao"] == "conforme"),
-                           "sha256": sha})
+                           "falha": resumo["falha"] or "", "sha256": sha})
     matrizes = {a: matriz([x for x in linhas if x["associacao"] == a]) for a in ("A", "B")}
     destino.mkdir(parents=True)
-    with (destino / "passagens.csv").open("w", newline="", encoding="utf-8") as saida:
-        escritor = csv.DictWriter(saida, fieldnames=list(linhas[0]))
-        escritor.writeheader()
-        escritor.writerows(linhas)
+    _gravar_csv(destino / "passagens.csv", list(linhas[0]), linhas)
     (destino / "matriz.json").write_text(json.dumps(matrizes, indent=2), encoding="utf-8")
     return matrizes
 
@@ -136,25 +207,53 @@ def _escrever_roteiro():
     print(ROTEIRO)
 
 
+def _passagens(conjunto):
+    return [p for p in _ler_csv(RAIZ / ROTEIRO) if p["conjunto"] == conjunto]
+
+
+def _publicada(caminho) -> bool:
+    """Versionada, sem alteração local: a configuração do teste existe antes dele."""
+    def git(*argumentos):
+        return subprocess.run(["git", *argumentos], cwd=RAIZ, capture_output=True).returncode == 0
+
+    return git("ls-files", "--error-unmatch", caminho) and git("diff", "--quiet", "origin/main",
+                                                             "--", caminho)
+
+
 def _processar_conjunto(conjunto, detector, nome):
     from epi import fluxo, painel
 
-    with (RAIZ / ROTEIRO).open(encoding="utf-8") as entrada:
-        passagens = [p for p in csv.DictReader(entrada) if p["conjunto"] == conjunto]
+    teste = conjunto == "teste"
+    if teste:
+        if detector:
+            sys.exit(f"No teste o detector vem de {CONGELADA}; não use --detector.")
+        if not (RAIZ / CONGELADA).is_file() or not _publicada(CONGELADA):
+            sys.exit(f"{CONGELADA} precisa existir e estar publicada antes do teste.")
+        config = fluxo.carregar_yaml(CONGELADA)
+    else:
+        if not detector:
+            sys.exit("Informe --detector E1 ou E2.")
+        base = fluxo.carregar_yaml("configs/ponto_de_controle.yaml")
+        config = painel.montar_config(base, painel.ARQUIVO, detector, EPIS, "B")
     # O teste tem um destino só: roda uma única vez.
-    destino = RAIZ / ("experimentos/f6/teste" if conjunto == "teste" else f"runs/f6/{nome}")
-    base = fluxo.carregar_yaml("configs/ponto_de_controle.yaml")
-    config = painel.montar_config(base, painel.ARQUIVO, detector, EPIS, "B")
-    config |= {"clp": {"porta": 5099}, "eventos": f"runs/f6/eventos/{conjunto}"}
+    destino = RAIZ / ("experimentos/f6/teste" if teste else f"runs/f6/{nome}")
+    config |= {"clp": {"porta": 5099}, "eventos": f"runs/f6/eventos/{conjunto}", "mostrar": False}
     modelo, pose = fluxo._carregar_modelos(config)
     clp = subprocess.Popen([sys.executable, "-m", "epi.clp", "--porta", "5099"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         time.sleep(3)
-        matrizes = processar(
-            passagens, RAIZ / VIDEOS / conjunto, destino,
-            lambda arquivo: fluxo.executar(arquivo.relative_to(RAIZ).as_posix(), config,
-                                           modelo, pose))
+        commits = set()
+
+        def executar(arquivo):
+            resumo = fluxo.executar(arquivo.relative_to(RAIZ).as_posix(), config, modelo, pose)
+            commits.add(resumo["ambiente"].get("commit"))
+            return resumo
+
+        matrizes = processar(_passagens(conjunto), RAIZ / VIDEOS / conjunto, destino, executar,
+                             teste)
+        (destino / "origem.json").write_text(json.dumps(
+            {"commits": sorted(map(str, commits)), "config": config}, indent=2), encoding="utf-8")
     finally:
         clp.terminate()
     print(json.dumps(matrizes, indent=2))
@@ -164,12 +263,15 @@ if __name__ == "__main__":
     argumentos = argparse.ArgumentParser(description=__doc__)
     comandos = argumentos.add_subparsers(dest="comando", required=True)
     comandos.add_parser("roteiro")
+    comandos.add_parser("conferir").add_argument("conjunto", choices=("calibracao", "teste"))
     lote = comandos.add_parser("processar")
     lote.add_argument("conjunto", choices=("calibracao", "teste"))
-    lote.add_argument("--detector", choices=("E1", "E2"), required=True)
+    lote.add_argument("--detector", choices=("E1", "E2"))
     lote.add_argument("--nome", default="base")
     a = argumentos.parse_args()
     if a.comando == "roteiro":
         _escrever_roteiro()
+    elif a.comando == "conferir":
+        print(conferir(_passagens(a.conjunto), RAIZ / VIDEOS / a.conjunto))
     else:
         _processar_conjunto(a.conjunto, a.detector, a.nome)

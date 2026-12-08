@@ -18,7 +18,12 @@ com A e B). Fora: treinar, comparações e intervalos (F8), outras pessoas.
 - **Passagem:** um arquivo por passagem, com cerca de 10 s diante da câmera, parado no começo
   e com movimentos depois.
 - **Roteiro:** `configs/gravacoes/roteiro.csv`, sorteado com semente fixa, em blocos de luz.
-- **Situação real:** a do roteiro, conferida pelo autor no vídeo antes de processar.
+- **Situação real:** `conferir` registra hash, quadros e fps em `conferencia.csv` (local); o autor
+  assiste, confirma a situação, anota luz e distância medidas e marca `conferido`. O lote lê a
+  situação dali e recusa vídeo não conferido ou alterado.
+- **Falha ao processar:** na calibração, interrompe; no teste, o arquivo conta `INDETERMINADO`
+  e a falha fica anotada, sem repetir o teste.
+- **Teste:** só com `configs/gravacoes/congelada.yaml` publicada; o detector vem dela.
 - **Regravar:** só por falha de gravação, decidida sem ver a saída do sistema, e anotada.
 - **Mais de uma passagem no arquivo:** não conforme conta liberação se alguma liberar;
   conforme só se todas liberarem; no resto, vale a pior (conforme: `BLOQUEADO`; não conforme:
@@ -55,4 +60,5 @@ com A e B). Fora: treinar, comparações e intervalos (F8), outras pessoas.
 ## Parte 2 — Encerramento
 
 Fase não encerrada. **08/12/2026:** passo 1 feito (roteiro com 130 passagens e processamento em
-lote, ensaiados com cópias do vídeo de demonstração).
+lote, ensaiados com cópias do vídeo de demonstração). **Pendente:** a grade de calibração (o lote
+só varia o detector); fazê-la salvando detecções e poses uma vez por detector.
