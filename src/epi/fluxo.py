@@ -21,7 +21,7 @@ from epi.associacao import (
     EPIS, Deteccao, associar_a, associar_b, no_portao, regioes, selecionar_pessoa,
     situacao_pessoa, confs_na_pessoa, sem_deteccao,
 )
-from epi.decisao import FIM_VIDEO, LIBERADO, Passagem
+from epi.decisao import BLOQUEADO, FIM_VIDEO, LIBERADO, Passagem
 from epi.deteccao import detectar, detector_roteirizado, estimar_pose
 
 ASSOCIACOES = ("A", "B")
@@ -206,6 +206,20 @@ def silhueta(tela, ok):
     contornos, _ = cv2.findContours(molde, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     cv2.drawContours(tela, contornos, -1, VERDE if ok else (255, 255, 255),
                      max(2, round(altura / 240)), cv2.LINE_AA)
+    return tela
+
+
+def faixa(tela, decisao):
+    """Faixa na imagem: a passagem já tem decisão, e quem está longe precisa saber."""
+    altura, largura = tela.shape[:2]
+    cor = {LIBERADO: VERDE, BLOQUEADO: VERMELHO}.get(decisao, LARANJA)
+    cv2.rectangle(tela, (0, 0), (largura, round(0.13 * altura)), cor, -1)
+    for linha, texto in enumerate((decisao, "SAIA DO QUADRO PARA TENTAR DE NOVO")):
+        escala, traco = largura / (640 if linha == 0 else 950), max(1, round(largura / 400))
+        (comprimento, _), _ = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, escala, traco)
+        origem = ((largura - comprimento) // 2, round(altura * (0.065 if linha == 0 else 0.115)))
+        cv2.putText(tela, texto, origem, cv2.FONT_HERSHEY_SIMPLEX, escala, (255, 255, 255),
+                    traco, cv2.LINE_AA)
     return tela
 
 

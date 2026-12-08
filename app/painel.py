@@ -304,6 +304,9 @@ def rodar(config, fonte, video):
             anterior[0] = time.perf_counter()
             if fonte == painel.CAMERA:
                 fluxo.silhueta(info["tela"], info["pessoa"] == "ok")
+                decisao = info["situacao"][config["associacao_ativa"]]
+                if decisao != "aguardando" and info["pessoa"] != "sem_pessoa":
+                    fluxo.faixa(info["tela"], decisao)
             altura, largura = info["tela"].shape[:2]
             tela.image(info["tela"], channels="BGR", output_format="JPEG",
                        width=min(540, round(ALTURA_VIDEO * largura / altura)))
