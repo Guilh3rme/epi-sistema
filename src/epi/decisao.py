@@ -18,7 +18,7 @@ class Decisao:
 
 @dataclass(frozen=True)
 class Evento:
-    tipo: str  # "inicio", "decisao" ou "fim"
+    tipo: str  # "inicio", "decisao" (mudou), "resultado" (da passagem) ou "fim"
     passagem: int  # 0: falha fora de qualquer passagem
     quadros: int = 0  # desde o primeiro com pessoa
     decisao: Decisao | None = None
@@ -56,7 +56,8 @@ class Passagem:
         self._reiniciar()
 
     def _reiniciar(self):
-        self.aberta = self.decidida = False
+        self.aberta = False
+        self.atual = self.bloqueio = None  # última decisão e último BLOQUEADO
         self.quadros = self.sem_pessoa = 0
         self.janela = deque(maxlen=self.par["n"])
 
@@ -66,21 +67,21 @@ class Passagem:
     def _evento(self, tipo, decisao=None):
         votos = None
         if decisao is not None:
-            self.decidida = True
             votos = self._votos()
         return Evento(tipo, self.numero if self.aberta else 0, self.quadros, decisao, votos)
 
     def atualizar(self, ha_alguem, estados, varias_pessoas=False):
         """Processa um quadro; `estados=None` quando ele não passou pelo portão.
 
-        Só libera em um quadro que passou pelo portão e tem uma única pessoa.
+        A verificação é contínua: BLOQUEADO é provisório e só gera evento quando muda; LIBERADO
+        vale até a saída. Só libera em um quadro que passou pelo portão e tem uma única pessoa.
         """
         if not self.aberta and not ha_alguem:
             self._reiniciar()  # a abertura exige quadros seguidos com pessoa
             return []
         self.quadros += 1
         self.sem_pessoa = 0 if ha_alguem else self.sem_pessoa + 1
-        if estados is not None and not self.decidida:
+        if estados is not None:
             self.janela.append(estados)
 
         eventos = []
@@ -90,32 +91,37 @@ class Passagem:
             self.aberta = True
             self.numero += 1
             eventos.append(self._evento("inicio"))
-        if not self.decidida:
-            decisao = None
-            if len(self.janela) == self.par["n"]:
-                decisao = decidir(self._votos(), self.par["exigidos"])
+        liberada = self.atual is not None and self.atual.resultado == LIBERADO
+        if not liberada and len(self.janela) == self.par["n"]:
+            decisao = decidir(self._votos(), self.par["exigidos"])
             sem_condicao = estados is None or varias_pessoas
             if decisao is not None and decisao.resultado == LIBERADO and sem_condicao:
                 decisao = None
-            if decisao is None and self.quadros >= self.par["max_quadros"]:
-                decisao = Decisao(INDETERMINADO, "tempo_esgotado")
-            if decisao is not None:
+            if decisao is not None and decisao != self.atual:
+                self.atual = decisao
+                if decisao.resultado == BLOQUEADO:
+                    self.bloqueio = decisao
                 eventos.append(self._evento("decisao", decisao))
         if self.sem_pessoa >= self.par["k_saida"]:
             eventos += self.encerrar("passagem_fechada", falha=False)
         return eventos
 
     def encerrar(self, motivo, falha=None):
-        """Fecha a passagem (saída, fim do vídeo ou falha); sem decisão, é INDETERMINADO.
+        """Fecha a passagem (saída, fim do vídeo ou falha) e dá o resultado dela.
 
-        Uma falha fora de passagem também gera INDETERMINADO.
+        Resultado: LIBERADO se liberou em algum momento; senão o último BLOQUEADO; senão
+        INDETERMINADO, que então vai também à saída. Uma falha fora de passagem também gera
+        INDETERMINADO.
         """
         if falha is None:
             falha = motivo != FIM_VIDEO
         eventos = []
-        if not self.decidida and (self.aberta or falha):
-            eventos.append(self._evento("decisao", Decisao(INDETERMINADO, motivo)))
+        if self.atual is None and (self.aberta or falha):
+            self.atual = Decisao(INDETERMINADO, motivo)
+            eventos.append(self._evento("decisao", self.atual))
         if self.aberta:
+            final = self.atual if self.atual.resultado == LIBERADO else self.bloqueio or self.atual
+            eventos.append(self._evento("resultado", final))
             eventos.append(self._evento("fim"))
         self._reiniciar()
         return eventos

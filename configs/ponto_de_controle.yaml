@@ -45,7 +45,6 @@ parametros:
   maioria: 0.6
   k_entrada: 3
   k_saida: 15
-  max_quadros: 150
   # Portão de entrada: frações do quadro.
   margem_borda: 0.01
   altura_min: 0.5

@@ -26,7 +26,7 @@ def config(tmp_path, porta=1):
         "parametros": {
             "conf_min": 0.25, "conf_ok": 0.5, "conf_ponto": 0.5, "margem_borda": 0.01,
             "altura_min": 0.5, "n": 3, "maioria": 0.6, "k_entrada": 2, "k_saida": 2,
-            "max_quadros": 30, "iou_duplicata": 0.5,
+            "iou_duplicata": 0.5,
         },
     }
 

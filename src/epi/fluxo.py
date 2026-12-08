@@ -44,8 +44,8 @@ def _validar(config):
         raise ValueError("`associacao_ativa` deve ser A ou B.")
     if not 0.5 < p["maioria"] <= 1:
         raise ValueError("`maioria` deve estar em (0,5; 1].")
-    if min(p["n"], p["k_entrada"], p["k_saida"], p["max_quadros"]) < 1:
-        raise ValueError("`n`, `k_entrada`, `k_saida` e `max_quadros` devem ser positivos.")
+    if min(p["n"], p["k_entrada"], p["k_saida"]) < 1:
+        raise ValueError("`n`, `k_entrada` e `k_saida` devem ser positivos.")
     if not 0 <= p["conf_min"] <= p["conf_ok"] <= 1:
         raise ValueError("Exige-se 0 <= conf_min <= conf_ok <= 1.")
 
@@ -209,12 +209,11 @@ def silhueta(tela, ok):
     return tela
 
 
-def faixa(tela, decisao):
-    """Faixa na imagem: a passagem já tem decisão, e quem está longe precisa saber."""
+def faixa(tela):
+    """Faixa na imagem, só com a liberação ativa no CLP: quem está longe precisa saber."""
     altura, largura = tela.shape[:2]
-    cor = {LIBERADO: VERDE, BLOQUEADO: VERMELHO}.get(decisao, LARANJA)
-    cv2.rectangle(tela, (0, 0), (largura, round(0.13 * altura)), cor, -1)
-    for linha, texto in enumerate((decisao, "SAIA DO QUADRO PARA TENTAR DE NOVO")):
+    cv2.rectangle(tela, (0, 0), (largura, round(0.13 * altura)), VERDE, -1)
+    for linha, texto in enumerate((LIBERADO, "PODE PASSAR")):
         escala, traco = largura / (640 if linha == 0 else 950), max(1, round(largura / 400))
         (comprimento, _), _ = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, escala, traco)
         origem = ((largura - comprimento) // 2, round(altura * (0.065 if linha == 0 else 0.115)))
@@ -259,7 +258,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
             saida_eventos.write(json.dumps(linha, ensure_ascii=False) + "\n")
 
     passagens = {a: Passagem(par) for a in ASSOCIACOES}
-    decisoes, custos = [], {a: [] for a in ASSOCIACOES}
+    decisoes, finais, custos = [], [], {a: [] for a in ASSOCIACOES}
     custo = dict.fromkeys(ASSOCIACOES, 0.0)
     situacao = {a: "aguardando" for a in ASSOCIACOES}
     indice, fps_video, inicio, exibicao = 0, 0.0, None, 0.0
@@ -284,6 +283,12 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
             elif ev.tipo == "fim":
                 if na_saida and saida.ultima == LIBERADO:
                     saida.zerar("fim_passagem")
+            elif ev.tipo == "resultado":
+                final = {"passagem": ev.passagem, "associacao": associacao, "ativa": na_saida,
+                         "decisao": ev.decisao.resultado, "motivo": ev.decisao.motivo,
+                         "ausentes": list(ev.decisao.ausentes)}
+                finais.append(final)
+                registrar_evento(tipo="resultado", **final)
             else:
                 escrita = saida.decidir(ev.decisao) if na_saida else None
                 tempo = None
@@ -441,6 +446,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
         "eventos": str(arquivo),
         "associacao_ativa": ativa,
         "decisoes": decisoes,
+        "resultados": finais,
         "quadros": indice,
         "quadros_por_situacao": dict(quadros_por_situacao),
         "fps_video": fps_video,

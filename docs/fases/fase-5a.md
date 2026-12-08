@@ -105,3 +105,11 @@ Fase não encerrada.
   com E1. Sem interface: 30,5 a 31,3. A folga é mínima, e o tempo até a decisão só é exibido
   quando o fluxo acompanha o vídeo.
 - **Webcam não conferida:** falta o autor abrir e informar defeitos (passo 4).
+
+**Andamento (08/12/2026),** com o autor na webcam:
+- Correções de tela: caixas legíveis, motivo da recusa do quadro, silhueta da pose, marca na
+  região sem detecção e contagens nos eventos. Parâmetros mantidos.
+- **Mudança de método aprovada pelo autor (v1.7):** verificação contínua; faixa `LIBERADO` só
+  com a liberação ativa no CLP. Demonstração roteirizada: mesmos resultados por passagem.
+- Falta o autor conferir a verificação contínua na webcam.
+

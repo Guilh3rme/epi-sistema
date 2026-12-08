@@ -1,4 +1,4 @@
-# Metodologia do projeto (v1.6)
+# Metodologia do projeto (v1.7)
 
 **Aprovada pelo aluno em 25/11/2026.** v1.1: as duas associações entram no mesmo teste e os
 vídeos de pesquisa ficam locais. v1.2: luvas e calçado exigem os dois lados. v1.3
@@ -7,6 +7,8 @@ v1.4 (27/11/2026): por tamanho de objeto são reportados somente revocação e A
 v1.5 (27/11/2026): limitação dos fotógrafos presentes no treino e no teste do SH17.
 v1.6 (29/11/2026): câmera ao vivo na demonstração, sem gravar, e regra contra ajuste por
 observação.
+v1.7 (08/12/2026): verificação contínua enquanto a pessoa está diante da câmera, sem tempo
+limite, e resultado da passagem definido na saída.
 A definir com o orientador: dispensa do Comitê de Ética nas gravações só com o autor e metas
 de liberação indevida e de indeterminados.
 
@@ -99,6 +101,10 @@ oclusão e distâncias variadas; fica como trabalho futuro.
   contam como um só objeto, para que uma detecção repetida não forme um par. O limiar é
   provisório até ser congelado na calibração, nunca escolhido no teste.
 - **Votação temporal:** estado de cada EPI definido em uma janela de N quadros.
+- **Verificação contínua:** a janela desliza enquanto a pessoa está na imagem, sem tempo
+  limite. `BLOQUEADO` é provisório e muda quando o EPI passa a ser visto; `LIBERADO` vale até a
+  saída. Cada quadro é uma nova oportunidade de liberação, o que tende a aumentar a liberação
+  indevida em relação a uma decisão única; o efeito é avaliado na calibração.
 - **Decisão:** `LIBERADO`, `BLOQUEADO` ou `INDETERMINADO` (corpo não visível, baixa
   confiança, falha de câmera). Indeterminado **não libera** e pede conferência humana.
 - **Liberação:** `LIBERADO` só é emitido em um quadro que passou pelo portão de entrada
@@ -206,8 +212,9 @@ CEP e TCLE.
 P, R e F1 usam um limiar de confiança fixado no desenvolvimento. Por tamanho não há P nem
 F1, pois uma detecção sem caixa marcada correspondente não tem faixa definida.
 
-Uma **passagem** começa quando a pessoa entra no campo de visão, recebe uma decisão e
-termina quando ela sai. Quadros de uma mesma tomada não são passagens distintas, e a janela
+Uma **passagem** começa quando a pessoa entra no campo de visão e termina quando ela sai.
+Seu resultado é `LIBERADO` se houve liberação em algum momento; senão `BLOQUEADO`, se algum
+EPI exigido chegou a ser dado como ausente; senão `INDETERMINADO`. Quadros de uma mesma tomada não são passagens distintas, e a janela
 de votação é reiniciada a cada passagem. Cada passagem entra em uma célula:
 
 | Situação real | Liberado | Bloqueado | Indeterminado |
