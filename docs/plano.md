@@ -36,7 +36,7 @@ v1.6, o MVP vem antes das gravações próprias.
 | F3 | Treino E1 e E2 | F2 | concluída |
 | F4 | Avaliação e teste entre bases | F3 | concluída |
 | F5 | Ponto de controle e CLP simulado | F1; modelo de F3 para integrar | concluída |
-| F5A | MVP: aplicativo de demonstração | F5 | em desenvolvimento |
+| F5A | MVP: aplicativo de demonstração | F5 | concluída (08/12/2026) |
 | F6 | Vídeo de fumaça, calibração e teste | F4, F5A | não iniciada |
 | F7 | Consolidação dos resultados | F6 | não iniciada |
 | F8 | Extensão: comparações e intervalos de confiança | F7 | não iniciada |

@@ -78,7 +78,35 @@ incluída com a regra acima; F5 encerrada; telas acima suficientes; F8 depois da
 
 ## Parte 2 — Encerramento
 
-Fase não encerrada.
+- **Encerrada em:** 08/12/2026, após o autor conferir os dois modos na webcam com E1 e E2.
+
+### O que foi feito
+App local com fontes demonstração, vídeo e webcam, em dois modos para uma pessoa: ponto de
+controle e monitoramento. CLP simulado, eventos sem imagens e 141 testes.
+
+### O que mudou em relação ao detalhamento (e por quê)
+Verificação contínua (v1.7) e monitoramento (v1.8), a pedido do autor após usar a webcam;
+guias de tela e contagens nos eventos para entender as recusas. Valores de `conf_*`, N,
+`maioria` e regiões não mudaram; `max_quadros` foi removido.
+
+### Resultados
+Conferência funcional, só com luvas e sem situação real anotada: **não são resultado de
+pesquisa nem comparam E1 e E2**. Os dois detectores chegaram a liberar no ponto de controle;
+sem luvas, com E1, não houve liberação num teste curto. O autor achou o monitoramento pouco
+conclusivo com E2. A preferência observada não escolhe o modelo: a escolha é na calibração.
+
+### Pendências
+- Capacete, óculos, calçado e colete quase não exercitados com pessoa real.
+- Teste longo sem o EPI, em movimento, para a liberação indevida da verificação contínua.
+- Segunda pessoa falsa (objeto na borda da imagem) e oscilação do monitoramento.
+
+### O que a próxima fase precisa saber
+Contar o evento `resultado` por passagem, não `decisao`. Monitoramento não é avaliado.
+
+### Atualizações feitas
+- [x] Status no plano
+- [x] Decisões acumuladas no plano
+- [x] Metodologia (v1.7 e v1.8)
 
 **Andamento (29/11/2026),** conferido pelo assistente no navegador local (RTX 4060 Ti):
 - Passos 1 a 3 feitos; 129 testes passam.
