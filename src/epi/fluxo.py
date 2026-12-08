@@ -168,6 +168,8 @@ def desenhar(quadro, dets, areas, linhas, par, exigidos=()):
     for epi, caixa in sem_deteccao(areas, dets, exigidos, par):
         _caixa(tela, caixa, VERMELHO, f"SEM {epi}", k)
     situacao = situacao_pessoa(dets, tela.shape, par)
+    if par.get("monitorar") and situacao in ("pequena", "cortada"):
+        situacao = "ok"  # no monitoramento vale qualquer pose: parte escondida fica incerta
     for d in sorted(dets, key=lambda d: d.classe != "pessoa"):  # EPIs por cima da pessoa
         if d.conf < par["conf_min"]:
             continue
@@ -222,6 +224,22 @@ def faixa(tela):
     return tela
 
 
+def alerta(tela, decisao, ausentes=()):
+    """Faixa do monitoramento: conforme, sem EPI ou não verificado."""
+    cor, texto = {LIBERADO: (VERDE, "CONFORME"),
+                  BLOQUEADO: (VERMELHO, "ALERTA: SEM " + ", ".join(ausentes).upper())}.get(
+        decisao, (LARANJA, "NAO VERIFICADO"))
+    altura, largura = tela.shape[:2]
+    cv2.rectangle(tela, (0, 0), (largura, round(0.1 * altura)), cor, -1)
+    escala, traco = largura / 800, max(1, round(largura / 400))
+    (comprimento, _), _ = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, escala, traco)
+    escala *= min(1.0, 0.95 * largura / comprimento)  # lista longa de EPIs ainda cabe
+    (comprimento, _), _ = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, escala, traco)
+    cv2.putText(tela, texto, ((largura - comprimento) // 2, round(0.07 * altura)),
+                cv2.FONT_HERSHEY_SIMPLEX, escala, (255, 255, 255), traco, cv2.LINE_AA)
+    return tela
+
+
 def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None, pose=None,
              ao_quadro=None) -> dict:
     """Processa um vídeo e devolve o resumo; `detector` e `pose` substituem os modelos.
@@ -239,6 +257,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
         video = str(video)
     par = {**config["parametros"], "exigidos": config["exigidos"]}
     ativa = config["associacao_ativa"]
+    monitorar = par.get("monitorar", False)  # só vigia: nenhuma decisão vai ao CLP
 
     pasta = RAIZ / config["eventos"]
     ambiente = {}
@@ -275,7 +294,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
         return bool(iteracoes) and 0 < fps_video <= 1 / mean(iteracoes)
 
     def processar(associacao, eventos):
-        na_saida = associacao == ativa
+        na_saida = associacao == ativa and not monitorar
         for ev in eventos:
             if ev.tipo == "inicio":
                 situacao[associacao] = "aguardando"
@@ -298,7 +317,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
                 registro = {
                     "passagem": ev.passagem,
                     "associacao": associacao,
-                    "ativa": na_saida,
+                    "ativa": associacao == ativa,
                     "decisao": ev.decisao.resultado,
                     "motivo": ev.decisao.motivo,
                     "ausentes": list(ev.decisao.ausentes),
@@ -384,7 +403,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
             varias = sum(d.classe == "pessoa" and d.conf >= par["conf_min"] for d in dets) > 1
             for a in ASSOCIACOES:
                 processar(a, passagens[a].atualizar(
-                    ha_alguem, estados[a] if passou else None, varias
+                    ha_alguem, estados[a] if passou or monitorar else None, varias
                 ))
             if varias and len(caixas_de_varias) < 30:
                 caixas_de_varias.append({"quadro": indice, "pessoas": [

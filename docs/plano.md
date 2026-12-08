@@ -1,6 +1,6 @@
-# Plano faseado (v1.7)
+# Plano faseado (v1.8)
 
-Segue a [metodologia v1.7](metodologia.md), que é a fonte de verdade. Este plano é
+Segue a [metodologia v1.8](metodologia.md), que é a fonte de verdade. Este plano é
 **macro**: tarefas, arquivos, parâmetros e entregáveis de cada fase são definidos só quando
 a fase começa, em `docs/fases/fase-N.md` (modelo em [fases/_modelo.md](fases/_modelo.md)).
 
@@ -183,3 +183,4 @@ F1 a F7.
 | 29/11/2026 | F5A | MVP em Streamlit (fase F5A) antes das gravações próprias; vídeo de fumaça e conferência com pessoa real passam para o início da F6; F8 continua depois das gravações | Pedido do autor |
 | 29/11/2026 | F5A | Webcam ao vivo no MVP, sem gravar; o observado só gera correção de defeito (metodologia v1.6) | Ver pessoa real cedo sem virar ajuste; aprovada pelo autor |
 | 08/12/2026 | F5A | Verificação contínua, sem tempo limite (`max_quadros` removido); só `LIBERADO` é definitivo; resultado da passagem na saída (metodologia v1.7), fixado antes da calibração | Na webcam, o tempo se esgotava durante o posicionamento e exigia sair do quadro; pedido e aprovação do autor |
+| 08/12/2026 | F5A | App com dois modos para uma pessoa: ponto de controle (avaliado) e monitoramento (demonstração, sem CLP); várias pessoas ficam fora (metodologia v1.8) | Escolha do autor |

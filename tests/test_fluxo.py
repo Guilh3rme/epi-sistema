@@ -413,3 +413,12 @@ def test_silhueta_cabe_no_quadro_e_passa_no_portao():
     ys, xs = np.nonzero(tela.any(axis=2))
     assert 0 < xs.min() and xs.max() < 639 and 0 < ys.min() and ys.max() < 479
     assert (ys.max() - ys.min()) / 480 >= 0.7
+
+
+def test_monitoramento_nunca_escreve_liberacao(tmp_path, monkeypatch):
+    falso = CLPFalso(monkeypatch)
+    c = config(tmp_path)
+    c["parametros"] = {**c["parametros"], "monitorar": True}
+    r = fluxo.executar(video(tmp_path, 12), c, detector_de([(8, 0.9), (4, False)]), sem_pose)
+    assert LIBERADO in {d["decisao"] for d in r["decisoes"]}
+    assert all(valor == 0 for valor in falso.escritas)

@@ -57,7 +57,7 @@ def detectores(fonte) -> list[str]:
     return [ROTEIRO, *PESOS] if fonte == DEMO else list(PESOS)
 
 
-def montar_config(base: dict, fonte, detector, exigidos, ativa) -> dict:
+def montar_config(base: dict, fonte, detector, exigidos, ativa, monitorar=False) -> dict:
     """Configuração do fluxo para as opções da tela; os parâmetros não mudam."""
     if detector not in detectores(fonte):
         raise ValueError(f"detector {detector!r} não vale para a fonte {fonte!r}")
@@ -65,5 +65,8 @@ def montar_config(base: dict, fonte, detector, exigidos, ativa) -> dict:
         modelos = {**base["modelos"], "roteiro": ARQUIVO_ROTEIRO}
     else:
         modelos = {**base["modelos"], "detector": PESOS[detector], "roteiro": None}
-    return {**base, "modelos": modelos, "exigidos": list(exigidos), "associacao_ativa": ativa,
+    # Sem o portão, só a associação B distingue EPI ausente de parte fora da imagem.
+    return {**base, "modelos": modelos, "exigidos": list(exigidos),
+            "associacao_ativa": "B" if monitorar else ativa,
+            "parametros": base["parametros"] | ({"monitorar": True} if monitorar else {}),
             "mostrar": False}

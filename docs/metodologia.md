@@ -1,4 +1,4 @@
-# Metodologia do projeto (v1.7)
+# Metodologia do projeto (v1.8)
 
 **Aprovada pelo aluno em 25/11/2026.** v1.1: as duas associações entram no mesmo teste e os
 vídeos de pesquisa ficam locais. v1.2: luvas e calçado exigem os dois lados. v1.3
@@ -9,6 +9,7 @@ v1.6 (29/11/2026): câmera ao vivo na demonstração, sem gravar, e regra contra
 observação.
 v1.7 (08/12/2026): verificação contínua enquanto a pessoa está diante da câmera, sem tempo
 limite, e resultado da passagem definido na saída.
+v1.8 (08/12/2026): modo de monitoramento de uma pessoa, demonstrado e não avaliado.
 A definir com o orientador: dispensa do Comitê de Ética nas gravações só com o autor e metas
 de liberação indevida e de indeterminados.
 
@@ -111,6 +112,9 @@ oclusão e distâncias variadas; fica como trabalho futuro.
   (pessoa inteira na imagem) e tem uma única pessoa detectada. Se aparecer uma segunda
   pessoa com a liberação ativa, o sinal é retirado (a saída volta a nenhuma decisão) e não
   é restabelecido na mesma passagem.
+- **Monitoramento (demonstração, não avaliado):** vigia uma única pessoa em qualquer pose,
+  sem o portão de entrada, com a associação B. O estado acompanha o que se vê (conforme, sem
+  EPI ou não verificado), nada é travado e nenhuma decisão vai ao CLP.
 - **Saída:** Modbus TCP para CLP simulado.
 
 ### Escopo de segurança

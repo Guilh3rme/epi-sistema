@@ -171,3 +171,11 @@ def test_duas_pessoas_nunca_liberam():
         eventos += passagem.atualizar(ha, associar_a(pessoa, d, par))
     assert resultados(eventos) == []
     assert resultados(passagem.encerrar(FIM_VIDEO)) == [INDETERMINADO]
+
+
+def test_monitoramento_acompanha_o_estado():
+    passagem = Passagem({**PAR, "monitorar": True})
+    eventos = rodar(passagem, [quadro(P)] * 5 + [quadro(A)] * 5 + [quadro(I)] * 5 + [quadro(P)] * 5)
+    sequencia = resultados(eventos)
+    assert sequencia[0] == LIBERADO and sequencia[-1] == LIBERADO
+    assert sequencia.index(BLOQUEADO) < sequencia.index(INDETERMINADO)

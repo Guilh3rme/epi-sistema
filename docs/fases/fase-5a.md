@@ -111,5 +111,5 @@ Fase não encerrada.
   região sem detecção e contagens nos eventos. Parâmetros mantidos.
 - **Mudança de método aprovada pelo autor (v1.7):** verificação contínua; faixa `LIBERADO` só
   com a liberação ativa no CLP. Demonstração roteirizada: mesmos resultados por passagem.
-- Falta o autor conferir a verificação contínua na webcam.
-
+- Falta o autor conferir a verificação contínua na webcam.- **Modo de monitoramento (v1.8),** a pedido do autor, para uma pessoa. Conferido nos dois
+  modos com a demonstração roteirizada, pela interface de teste do Streamlit; falta a webcam.

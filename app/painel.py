@@ -113,6 +113,10 @@ def barra_lateral(base, travada):
     """Opções, na ordem em que se decide; travadas durante a execução."""
     video, camera_ok = None, True
     with st.sidebar:
+        st.subheader("Modo")
+        modo = st.radio("Modo", ["Ponto de controle", "Monitoramento"], key="modo",
+                        captions=["Libera a passagem no CLP", "Só vigia e alerta; uma pessoa"],
+                        label_visibility="collapsed", disabled=travada)
         st.subheader("Entrada")
         fonte = st.radio(
             "Fonte", [painel.DEMO, painel.ARQUIVO, painel.CAMERA], key="fonte", disabled=travada,
@@ -150,7 +154,7 @@ def barra_lateral(base, travada):
                  "só a escolhida vai ao CLP.")
         with st.expander("Parâmetros provisórios (só leitura)"):
             st.json(base["parametros"])
-    return fonte, video, camera_ok, detector, exigidos, ativa
+    return fonte, video, camera_ok, detector, exigidos, ativa, modo == "Monitoramento"
 
 
 def botoes(rodando, tem_resultado, falta):
@@ -183,7 +187,10 @@ def mostrar_sinal(registradores, titulo="Sinal no CLP agora"):
 
 
 def mostrar_passagem(info, config):
-    mostrar_sinal(info["registradores"])
+    if config["parametros"].get("monitorar"):
+        st.info("**Monitoramento:** nenhuma decisão vai ao CLP.", icon=":material/visibility:")
+    else:
+        mostrar_sinal(info["registradores"])
     ativa = config["associacao_ativa"]
     titulos = [f"{a} (vai ao CLP)" if a == ativa else a for a in fluxo.ASSOCIACOES]
     linhas = [f"| Na passagem | {titulos[0]} | {titulos[1]} |", "|---|---|---|",
@@ -302,8 +309,15 @@ def rodar(config, fonte, video):
             if info["fps_video"] > 0:  # arquivo: não exibir mais rápido que o vídeo
                 time.sleep(max(0.0, anterior[0] + 1 / info["fps_video"] - time.perf_counter()))
             anterior[0] = time.perf_counter()
-            if fonte == painel.CAMERA:
+            if config["parametros"].get("monitorar"):
+                if info["pessoa"] != "sem_pessoa":
+                    ativa = config["associacao_ativa"]
+                    ausentes = [d["ausentes"] for d in info["decisoes"] if d["associacao"] == ativa]
+                    fluxo.alerta(info["tela"], info["situacao"][ativa],
+                                 ausentes[-1] if ausentes else ())
+            elif fonte == painel.CAMERA:
                 fluxo.silhueta(info["tela"], info["pessoa"] == "ok")
+            if fonte == painel.CAMERA and not config["parametros"].get("monitorar"):
                 registradores = info["registradores"]  # o CLP, não a decisão: pode ter sido retirada
                 if registradores and painel.sinal(registradores[0]) == "LIBERADO":
                     fluxo.faixa(info["tela"])
@@ -336,18 +350,18 @@ def principal():
                 "acesso: **não é função de segurança certificada**.")
 
     rodando = st.session_state.pop("pedido", False)
-    fonte, video, camera_ok, detector, exigidos, ativa = barra_lateral(base, rodando)
+    fonte, video, camera_ok, detector, exigidos, ativa, monitorar = barra_lateral(base, rodando)
     falta = painel.faltando(fonte, detector, exigidos, video, camera_ok)
     rodando = rodando and not falta
     resultado = st.session_state.get("resultado")
     botoes(rodando, resultado is not None, falta)
 
     if rodando:
-        config = painel.montar_config(base, fonte, detector, exigidos, ativa)
+        config = painel.montar_config(base, fonte, detector, exigidos, ativa, monitorar)
         try:
             resumo = rodar(config, fonte, video)
             st.session_state.resultado = {"resumo": resumo, "fonte": fonte, "detector": detector,
-                                          "ativa": ativa}
+                                          "ativa": config["associacao_ativa"]}
         except (RuntimeError, OSError) as erro:
             st.session_state.aviso = str(erro)
         st.rerun()  # volta com as opções liberadas

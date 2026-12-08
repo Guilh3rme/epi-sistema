@@ -91,12 +91,16 @@ class Passagem:
             self.aberta = True
             self.numero += 1
             eventos.append(self._evento("inicio"))
-        liberada = self.atual is not None and self.atual.resultado == LIBERADO
+        # No monitoramento nada trava: o estado acompanha o que se vê agora.
+        monitorar = self.par.get("monitorar", False)
+        liberada = not monitorar and self.atual is not None and self.atual.resultado == LIBERADO
         if not liberada and len(self.janela) == self.par["n"]:
             decisao = decidir(self._votos(), self.par["exigidos"])
             sem_condicao = estados is None or varias_pessoas
             if decisao is not None and decisao.resultado == LIBERADO and sem_condicao:
                 decisao = None
+            if decisao is None and monitorar:
+                decisao = Decisao(INDETERMINADO, "nao_verificado")
             if decisao is not None and decisao != self.atual:
                 self.atual = decisao
                 if decisao.resultado == BLOQUEADO:
