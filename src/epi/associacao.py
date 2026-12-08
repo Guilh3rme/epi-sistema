@@ -106,12 +106,23 @@ def _incertos():
     return {epi: Estado.INCERTO for epi in EPIS}
 
 
+def confs_na_pessoa(pessoa, dets, epi, par):
+    """Confianças das detecções distintas do EPI com o centro na caixa da pessoa."""
+    return [d.conf for d in _itens(dets, epi, par) if _centro_em(d, pessoa.caixa)]
+
+
+def sem_deteccao(areas, dets, epis, par):
+    """[(epi, região)] em que se procura um EPI e nada foi detectado, para a tela."""
+    return [(epi, caixa) for epi in epis for caixa in filter(None, areas.get(epi, ()))
+            if not any(_centro_em(d, caixa) for d in _itens(dets, epi, par))]
+
+
 def associar_a(pessoa, dets, par):
     if pessoa is None:
         return _incertos()
     estados = {}
     for epi in EPIS:
-        confs = [d.conf for d in _itens(dets, epi, par) if _centro_em(d, pessoa.caixa)]
+        confs = confs_na_pessoa(pessoa, dets, epi, par)
         exigidas = 2 if epi in PARES else 1
         if sum(c >= par["conf_ok"] for c in confs) >= exigidas:
             estados[epi] = Estado.PRESENTE

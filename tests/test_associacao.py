@@ -5,7 +5,7 @@ import pytest
 
 from epi.associacao import (
     EPIS, Deteccao, Estado, associar_a, associar_b, no_portao, regioes, selecionar_pessoa,
-    situacao_pessoa,
+    situacao_pessoa, sem_deteccao,
 )
 
 P, A, I = Estado.PRESENTE, Estado.AUSENTE, Estado.INCERTO
@@ -214,3 +214,10 @@ def test_situacao_pessoa(caixas, conf, esperado):
 
 def test_portao_sem_pessoa():
     assert not no_portao([item("capacete", 200, 55)], FORMA, PAR)
+
+
+def test_regiao_sem_deteccao():
+    areas = {"luvas": [(0, 0, 100, 100), (200, 0, 300, 100)], "capacete": [None]}
+    dets = [Deteccao("luvas", 0.9, (40, 40, 60, 60))]
+    assert sem_deteccao(areas, dets, ["luvas", "capacete"], PAR) == [("luvas", (200, 0, 300, 100))]
+    assert sem_deteccao(areas, dets, [], PAR) == []
