@@ -263,6 +263,7 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
     situacao = {a: "aguardando" for a in ASSOCIACOES}
     indice, fps_video, inicio, exibicao = 0, 0.0, None, 0.0
     quadros_por_situacao, deteccoes_por_quadro = Counter(), Counter()
+    caixas_de_varias = []  # só coordenadas, para investigar a segunda pessoa falsa
     iteracoes = []  # segundos por quadro com pessoa: leitura até CLP e registro
 
     def fps_laco():
@@ -385,6 +386,10 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
                 processar(a, passagens[a].atualizar(
                     ha_alguem, estados[a] if passou else None, varias
                 ))
+            if varias and len(caixas_de_varias) < 30:
+                caixas_de_varias.append({"quadro": indice, "pessoas": [
+                    [round(d.conf, 2), *map(round, d.caixa)] for d in dets
+                    if d.classe == "pessoa" and d.conf >= par["conf_min"]]})
             # Uma segunda pessoa não pode herdar a liberação da primeira.
             if varias and saida.ultima == LIBERADO:
                 saida.zerar("segunda_pessoa")
@@ -432,7 +437,8 @@ def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None,
             for a in ASSOCIACOES:
                 processar(a, passagens[a].encerrar(motivo))
             registrar_evento(tipo="quadros", por_situacao=dict(quadros_por_situacao),
-                             deteccoes=dict(deteccoes_por_quadro))
+                             deteccoes=dict(deteccoes_por_quadro),
+                             caixas_de_varias=caixas_de_varias)
         finally:
             registradores = saida.encerrar()
             if captura is not None:
