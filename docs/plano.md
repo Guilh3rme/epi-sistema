@@ -37,7 +37,7 @@ v1.6, o MVP vem antes das gravações próprias.
 | F4 | Avaliação e teste entre bases | F3 | concluída |
 | F5 | Ponto de controle e CLP simulado | F1; modelo de F3 para integrar | concluída |
 | F5A | MVP: aplicativo de demonstração | F5 | concluída (08/12/2026) |
-| F6 | Vídeo de fumaça, calibração e teste | F4, F5A | não iniciada |
+| F6 | Vídeo de fumaça, calibração e teste | F4, F5A | em desenvolvimento (passo 1 feito) |
 | F7 | Consolidação dos resultados | F6 | não iniciada |
 | F8 | Extensão: comparações e intervalos de confiança | F7 | não iniciada |
 | F9 | Dissertação | F7, F8 | não iniciada |
@@ -184,3 +184,4 @@ F1 a F7.
 | 29/11/2026 | F5A | Webcam ao vivo no MVP, sem gravar; o observado só gera correção de defeito (metodologia v1.6) | Ver pessoa real cedo sem virar ajuste; aprovada pelo autor |
 | 08/12/2026 | F5A | Verificação contínua, sem tempo limite (`max_quadros` removido); só `LIBERADO` é definitivo; resultado da passagem na saída (metodologia v1.7), fixado antes da calibração | Na webcam, o tempo se esgotava durante o posicionamento e exigia sair do quadro; pedido e aprovação do autor |
 | 08/12/2026 | F5A | App com dois modos para uma pessoa: ponto de controle (avaliado) e monitoramento (demonstração, sem CLP); várias pessoas ficam fora (metodologia v1.8) | Escolha do autor |
+| 08/12/2026 | F6 | Um arquivo por passagem (~10 s), condições 2 x 2, regras de contagem e critério de escolha; só o roteiro e o lote aprovados para desenvolver | Respostas do autor |
