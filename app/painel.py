@@ -210,8 +210,8 @@ def mostrar_pronto(base, fonte):
                 "o autor, câmera fixa e corpo inteiro, entrando, parando e saindo.")
         else:
             st.markdown(
-                "Fique sozinho diante da câmera, **com o corpo inteiro visível**: só esses "
-                "quadros entram na votação. O que você observar serve para corrigir defeitos, "
+                "Fique sozinho diante da câmera e **encaixe-se na silhueta**: de frente, braços "
+                "em A e mãos abertas. O que você observar serve para corrigir defeitos, "
                 "nunca para ajustar modelo, limiares, N ou regiões.")
     with direita:
         registradores = ler_clp(base["clp"]["porta"])
@@ -302,6 +302,8 @@ def rodar(config, fonte, video):
             if info["fps_video"] > 0:  # arquivo: não exibir mais rápido que o vídeo
                 time.sleep(max(0.0, anterior[0] + 1 / info["fps_video"] - time.perf_counter()))
             anterior[0] = time.perf_counter()
+            if fonte == painel.CAMERA:
+                fluxo.silhueta(info["tela"], info["pessoa"] == "ok")
             altura, largura = info["tela"].shape[:2]
             tela.image(info["tela"], channels="BGR", output_format="JPEG",
                        width=min(540, round(ALTURA_VIDEO * largura / altura)))

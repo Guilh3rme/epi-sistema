@@ -181,6 +181,30 @@ def desenhar(quadro, dets, areas, linhas, par):
     return tela
 
 
+def silhueta(tela, ok):
+    """Guia da pose sobre a imagem exibida: de frente, braços em "A". Não entra na decisão."""
+    altura, largura = tela.shape[:2]
+    h = 0.75 * altura  # acima de `altura_min` e com folga das bordas
+
+    def ponto(x, y):  # x e y em frações da altura do boneco, a partir do centro e do topo
+        return round(largura / 2 + x * h), round(0.15 * altura + y * h)
+
+    molde = np.zeros((altura, largura), np.uint8)
+    cv2.circle(molde, ponto(0, 0.07), round(0.07 * h), 255, -1)
+    tronco = [(-0.12, 0.17), (0.12, 0.17), (0.08, 0.52), (-0.08, 0.52)]
+    cv2.fillPoly(molde, [np.array([ponto(*p) for p in tronco])], 255)
+    for lado in (-1, 1):
+        for de, ate, grossura in (((0.10, 0.20), (0.32, 0.48), 0.065),   # braço
+                                  ((0.055, 0.51), (0.11, 0.97), 0.085)):  # perna
+            cv2.line(molde, ponto(lado * de[0], de[1]), ponto(lado * ate[0], ate[1]), 255,
+                     max(1, round(grossura * h)))
+        cv2.circle(molde, ponto(lado * 0.345, 0.515), round(0.04 * h), 255, -1)  # mão
+    contornos, _ = cv2.findContours(molde, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    cv2.drawContours(tela, contornos, -1, VERDE if ok else (255, 255, 255),
+                     max(2, round(altura / 240)), cv2.LINE_AA)
+    return tela
+
+
 def executar(video=None, config="configs/ponto_de_controle.yaml", detector=None, pose=None,
              ao_quadro=None) -> dict:
     """Processa um vídeo e devolve o resumo; `detector` e `pose` substituem os modelos.

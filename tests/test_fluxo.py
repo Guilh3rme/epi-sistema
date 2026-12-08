@@ -406,3 +406,10 @@ for arquivo in (fluxo.RAIZ / "configs").glob("roteiro_*.yaml"):
     detector_roteirizado(fluxo.carregar_yaml(arquivo))
 """
     subprocess.run([sys.executable, "-c", codigo], check=True)
+
+
+def test_silhueta_cabe_no_quadro_e_passa_no_portao():
+    tela = fluxo.silhueta(np.zeros((480, 640, 3), np.uint8), False)
+    ys, xs = np.nonzero(tela.any(axis=2))
+    assert 0 < xs.min() and xs.max() < 639 and 0 < ys.min() and ys.max() < 479
+    assert (ys.max() - ys.min()) / 480 >= 0.7
